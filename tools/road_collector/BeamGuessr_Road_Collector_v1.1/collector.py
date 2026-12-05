@@ -1,0 +1,276 @@
+"""BeamGuessr Road Collector: one-time, offline-game catalog preparation."""
+import csv, hashlib, json, math, os, queue, random, sys, threading, traceback
+import urllib.parse, urllib.request, warnings
+from pathlib import Path
+from datetime import datetime, timezone
+import tkinter as tk
+from tkinter import ttk, filedialog, messagebox
+
+ROOT=Path(__file__).resolve().parent
+REGIONS={'na':'North America','sa':'South America','eu':'Europe','af':'Africa','as':'Asia','oc':'Oceania'}
+CLASSES={'trunk','primary','secondary','tertiary','unclassified','residential'}
+FIELDS=['region','name','slot','lat','lon','road_class','source','feature_id','release','road_name','heading_deg','segment_start_lon','segment_start_lat','segment_end_lon','segment_end_lat','osm_way_id','retrieved_utc']
+ENDPOINT='https://overpass-api.de/api/interpreter'
+STAC_CATALOG='https://stac.overturemaps.org/catalog.json'
+
+def latest_release():
+    req=urllib.request.Request(STAC_CATALOG,headers={'User-Agent':'BeamGuessr-Road-Collector/1.1'})
+    with urllib.request.urlopen(req,timeout=20) as resp: data=json.load(resp)
+    value=data.get('latest')
+    import re
+    if not isinstance(value,str) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}\.\d+',value):
+        raise RuntimeError('Overture catalog did not return a valid latest release. Enter a current release manually.')
+    return value
+
+def resolve_release(requested, previous, emit):
+    if requested.lower() not in ('auto','latest',''):return requested
+    if previous and previous.get('rows') and previous.get('config',{}).get('source')=='Overture':
+        release=previous['config']['release'];emit('log',f'Resuming pinned Overture release {release}.');return release
+    release=latest_release();emit('log',f'Latest Overture release: {release}');return release
+
+def load_anchors(path=ROOT/'anchors.csv'):
+    with open(path,encoding='utf-8-sig',newline='') as f: rows=list(csv.DictReader(f))
+    for a in rows:
+        assert a['region'] in REGIONS and -85<float(a['lat'])<85 and -180<=float(a['lon'])<=180
+    return rows
+
+def ordered(anchors, region):
+    groups={r:[a for a in anchors if a['region']==r] for r in REGIONS}
+    rng=random.Random(137)
+    for g in groups.values():rng.shuffle(g)
+    if region!='all':return groups[region]
+    return [g[i] for i in range(max(map(len,groups.values()))) for g in groups.values() if i<len(g)]
+
+def flatten(x):
+    if isinstance(x,dict):
+        for v in x.values():yield from flatten(v)
+    elif isinstance(x,(list,tuple)):
+        for v in x:yield from flatten(v)
+    else:yield x
+
+def eligible_overture(r):
+    if r.get('subtype')!='road' or r.get('class') not in CLASSES or not r.get('id'):return False
+    flags=set(str(x).lower() for x in flatten(r.get('road_flags')))
+    if flags & {'is_bridge','is_tunnel','is_under_construction','is_link','is_abandoned','is_disused','is_covered'}:return False
+    if any(isinstance(x,dict) and x.get('value') not in (0,None) for x in (r.get('level_rules') or [])):return False
+    if any(str(x).lower() in {'denied','private','destination','no'} for x in flatten(r.get('access_restrictions'))):return False
+    if r.get('subclass') in {'link','driveway','parking_aisle'}:return False
+    return True
+
+def eligible_osm(tags):
+    if tags.get('highway') not in CLASSES:return False
+    if any(tags.get(k,'no') not in ('no','false','0','') for k in ('bridge','tunnel','covered','construction','ford')):return False
+    if tags.get('layer','0')!='0':return False
+    if any(tags.get(k) in {'no','private','destination','customers','permit','agricultural','forestry','delivery'} for k in ('access','vehicle','motor_vehicle','motorcar')):return False
+    if any(k.endswith(':conditional') and k.split(':')[0] in ('access','vehicle','motor_vehicle','motorcar') for k in tags):return False
+    return True
+
+def boxes(lat,lon,radius):
+    dy=radius/111320;dx=dy/max(.05,math.cos(math.radians(lat)))
+    w,e=lon-dx,lon+dx;s,n=lat-dy,lat+dy
+    if w< -180:return [(w+360,s,180,n),(-180,s,e,n)]
+    if e>180:return [(w,s,180,n),(-180,s,e-360,n)]
+    return [(w,s,e,n)]
+
+def overture_features(bbox,release):
+    from overturemaps import record_batch_reader
+    from overturemaps.core import StacIndexWarning
+    from shapely import wkb
+    with warnings.catch_warnings():
+        warnings.simplefilter('error',StacIndexWarning)
+        reader=record_batch_reader('segment',bbox=bbox,release=release or None,connect_timeout=15,request_timeout=45)
+        if reader is None:raise RuntimeError('Overture returned no reader (query failed).')
+        with reader:
+            for batch in reader:
+                for r in batch.to_pylist():
+                    if not eligible_overture(r):continue
+                    geo=wkb.loads(r['geometry'])
+                    if geo.geom_type!='LineString' or geo.is_empty:continue
+                    names=r.get('names') or {};osm=''
+                    for s in r.get('sources') or []:
+                        rid=str(s.get('record_id') or '')
+                        if 'openstreetmap' in str(s.get('dataset','')).lower() and rid.startswith('w'):
+                            osm=rid[1:].split('@')[0];break
+                    yield {'id':str(r['id']),'class':r['class'],'name':names.get('primary') or '', 'osm':osm,'coords':list(geo.coords)}
+
+def osm_features(bbox):
+    w,s,e,n=bbox;classes='|'.join(sorted(CLASSES))
+    query=f'[out:json][timeout:40];way["highway"~"^({classes})$"]({s},{w},{n},{e});out tags geom;'
+    req=urllib.request.Request(ENDPOINT,data=urllib.parse.urlencode({'data':query}).encode(),headers={'User-Agent':'BeamGuessr-Road-Collector/1.0 (interactive catalog builder)','Content-Type':'application/x-www-form-urlencoded'})
+    with urllib.request.urlopen(req,timeout=65) as resp: data=json.load(resp)
+    if data.get('remark'):raise RuntimeError(data['remark'])
+    for r in data.get('elements',[]):
+        tags=r.get('tags',{});geom=r.get('geometry',[])
+        if r.get('type')!='way' or not eligible_osm(tags) or len(geom)<2:continue
+        yield {'id':str(r['id']),'class':tags['highway'],'name':tags.get('name',''),'osm':str(r['id']),'coords':[(p['lon'],p['lat']) if p else None for p in geom]}
+
+def delta_lon(a,b):return (a-b+180)%360-180
+
+def distance(a,b,c,d):
+    dy=(a-c)*111320;dx=delta_lon(b,d)*111320*math.cos(math.radians((a+c)/2));return math.hypot(dx,dy)
+
+def candidates(a, features, radius):
+    lat,lon=float(a['lat']),float(a['lon']);scale=111320*math.cos(math.radians(lat))
+    result=[]
+    for f in features:
+        for p,q in zip(f['coords'],f['coords'][1:]):
+            if p is None or q is None:continue
+            x,y=delta_lon(p[0],lon)*scale,(p[1]-lat)*111320
+            dx,dy=delta_lon(q[0],p[0])*scale,(q[1]-p[1])*111320
+            length=math.hypot(dx,dy)
+            if length<24 or length>100000:continue
+            # Avoid the ends of the geometry pair; sample along the actual segment only.
+            lo=min(.45,10/length);hi=1-lo
+            t=max(lo,min(hi,-(x*dx+y*dy)/(length*length)))
+            for t in {t,.5,lo,hi}:
+                dist=math.hypot(x+t*dx,y+t*dy)
+                if dist>radius:continue
+                plat=p[1]+t*(q[1]-p[1]);plon=(p[0]+t*delta_lon(q[0],p[0])+180)%360-180
+                result.append((dist,plat,plon,math.degrees(math.atan2(dx,dy))%360,p,q,f))
+    return sorted(result,key=lambda x:(x[0],x[1],x[2],x[6]['id']))
+
+def choose(a,features,radius,count,existing,source,release):
+    ranked=candidates(a,features,radius);out=[];ids=set()
+    # Existing points are honored across anchors and resumptions.
+    coords=[(float(r['lat']),float(r['lon'])) for r in existing]
+    for _,lat,lon,heading,p,q,f in ranked:
+        if len(out)>=count:break
+        if f['id'] in ids or any(distance(lat,lon,x,y)<250 for x,y in coords):continue
+        coords.append((lat,lon));ids.add(f['id'])
+        out.append(dict(region=a['region'],name=a['name'],slot=len(out)+1,lat=f'{lat:.9f}',lon=f'{lon:.9f}',road_class=f['class'],source=source,feature_id=f['id'],release=release,road_name=f['name'],heading_deg=f'{heading:.2f}',segment_start_lon=f'{p[0]:.9f}',segment_start_lat=f'{p[1]:.9f}',segment_end_lon=f'{q[0]:.9f}',segment_end_lat=f'{q[1]:.9f}',osm_way_id=f['osm'],retrieved_utc=datetime.now(timezone.utc).isoformat()))
+    return out
+
+def atomic(path,write):
+    temp=path.with_suffix(path.suffix+'.tmp')
+    with temp.open('w',encoding='utf-8',newline='') as f:write(f);f.flush();os.fsync(f.fileno())
+    os.replace(temp,path)
+
+def save(folder,state):
+    atomic(folder/'progress.json',lambda f:json.dump(state,f,ensure_ascii=False))
+    def write(f):
+        w=csv.DictWriter(f,fieldnames=FIELDS);w.writeheader();w.writerows(state['rows'])
+    atomic(folder/'beamguessr_roads.csv',write)
+
+def key(a):return '|'.join(str(a[k]) for k in ('region','name','lat','lon'))
+
+def run_collection(settings,stop,emit,fetch=None):
+    folder=Path(settings['folder']);folder.mkdir(parents=True,exist_ok=True)
+    anchors=load_anchors();all_anchors=ordered(anchors,settings['region'])
+    file=folder/'progress.json'
+    previous=json.loads(file.read_text(encoding='utf-8')) if file.exists() else None
+    settings=dict(settings)
+    if settings['source']=='Overture':settings['release']=resolve_release(settings['release'],previous,emit)
+    config={k:settings[k] for k in ('source','release','radius','points')}
+    config['anchor_sha256']=hashlib.sha256((ROOT/'anchors.csv').read_bytes()).hexdigest()
+    state=previous if previous else {'config':config,'rows':[],'done':[]}
+    if state['config']!=config:
+        if not state['rows'] and not state['done']:
+            emit('log','Resetting empty checkpoint to new settings.');state={'config':config,'rows':[],'done':[]}
+        else:raise ValueError('This output folder has different source/release/radius/point settings. Choose another folder or restore the previous settings.')
+    done=set(state['done']);remaining=[a for a in all_anchors if key(a) not in done]
+    if settings['limit']:remaining=remaining[:settings['limit']]
+    save(folder,state);emit('stats',(0,len(remaining),list(state['rows'])))
+    failures=0;consecutive=0;processed=0
+    for a in remaining:
+        if stop.is_set():break
+        emit('log',f"Searching {a['name']} ({REGIONS[a['region']]})...")
+        try:
+            features=[]
+            for bbox in boxes(float(a['lat']),float(a['lon']),settings['radius']):
+                if stop.is_set():break
+                if fetch:features.extend(fetch(bbox))
+                elif settings['source']=='Overture':features.extend(overture_features(bbox,settings['release']))
+                else:features.extend(osm_features(bbox))
+            if stop.is_set():break
+            rows=choose(a,features,settings['radius'],settings['points'],state['rows'],settings['source'],settings['release'] if settings['source']=='Overture' else 'live OSM')
+            state['rows'].extend(rows);state['done'].append(key(a));save(folder,state)
+            consecutive=0;emit('log',f"  +{len(rows)} road points ({len(features)} eligible features)." if rows else '  No suitable roads found; moving on.')
+        except Exception as exc:
+            failures+=1;consecutive+=1;emit('log',f'  ERROR: {type(exc).__name__}: {exc}. Left pending for next run.')
+            if type(exc).__name__=='StacIndexWarning':
+                emit('log','Overture index unavailable. If the release is expired, select Auto or a currently hosted release. If already using the latest release, check your connection or try OSM. Full global scans are intentionally disabled.');break
+        processed+=1;emit('stats',(processed,len(remaining),list(state['rows'])))
+        if consecutive>=3:
+            emit('log','Three consecutive requests failed. Stopped to avoid repeated failed requests; press Start / resume to retry.');break
+        # Respect public Overpass capacity: serial requests and pauses, especially on errors.
+        if settings['source']=='OSM' and not fetch:stop.wait(15 if consecutive else 3)
+    save(folder,state)
+    emit('log',f"Finished: {len(state['rows'])} verified geometry points; {failures} request errors. CSV: {folder/'beamguessr_roads.csv'}")
+
+class App:
+    def __init__(self,root):
+        self.root=root;root.title('BeamGuessr | Road Collector 1.1');root.geometry('800x650');root.minsize(690,590)
+        self.events=queue.Queue();self.stop=threading.Event();self.worker=None
+        style=ttk.Style(root);style.configure('Title.TLabel',font=('Segoe UI',22,'bold'));style.configure('Count.TLabel',font=('Segoe UI',18,'bold'));style.configure('Sub.TLabel',foreground='#526475')
+        main=ttk.Frame(root,padding=18);main.pack(fill='both',expand=True)
+        ttk.Label(main,text='BeamGuessr Road Collector',style='Title.TLabel').pack(anchor='w')
+        ttk.Label(main,text=f'{len(load_anchors())} worldwide search anchors | Fixed road coordinates | One-time export',style='Sub.TLabel').pack(anchor='w',pady=(0,12))
+        form=ttk.LabelFrame(main,text='Collection settings',padding=10);form.pack(fill='x');form.columnconfigure(1,weight=1);form.columnconfigure(3,weight=1)
+        self.source=tk.StringVar(value='OSM' if '--osm' in sys.argv else 'Overture');self.release=tk.StringVar(value='Auto');self.region=tk.StringVar(value='All regions');self.radius=tk.StringVar(value='2500');self.points=tk.StringVar(value='3');self.limit=tk.StringVar(value='12');self.folder=tk.StringVar(value=str(ROOT/'output'))
+        self.controls=[]
+        def field(label,var,values,row,col):
+            ttk.Label(form,text=label).grid(row=row,column=col,sticky='w',padx=(0,5),pady=4)
+            widget=ttk.Combobox(form,textvariable=var,values=values,state='readonly',width=18) if values else ttk.Entry(form,textvariable=var,width=19)
+            widget.grid(row=row,column=col+1,sticky='ew',padx=(0,14),pady=4);self.controls.append(widget);return widget
+        field('Data source',self.source,['Overture','OSM'],0,0);field('Overture release',self.release,None,0,2)
+        field('Region',self.region,['All regions',*REGIONS.values()],1,0);field('Search radius (m)',self.radius,['1000','1500','2500','5000'],1,2)
+        field('Points / anchor',self.points,['1','2','3','4','5'],2,0);field('Anchors / run',self.limit,['0','12','60','120','300'],2,2)
+        ttk.Label(form,text='Auto = latest Overture release. 0 anchors = all remaining.',style='Sub.TLabel').grid(row=3,column=0,columnspan=4,sticky='w',pady=3)
+        ttk.Label(form,text='Output folder').grid(row=4,column=0,sticky='w');entry=ttk.Entry(form,textvariable=self.folder);entry.grid(row=4,column=1,columnspan=2,sticky='ew');self.controls.append(entry)
+        self.browse=ttk.Button(form,text='Browse...',command=self.pick);self.browse.grid(row=4,column=3,sticky='e')
+        bar=ttk.Frame(main);bar.pack(fill='x',pady=12)
+        self.start=ttk.Button(bar,text='Start / resume',command=self.begin);self.start.pack(side='left');self.stopbutton=ttk.Button(bar,text='Stop after request',command=self.halt,state='disabled');self.stopbutton.pack(side='left',padx=6)
+        ttk.Button(bar,text='Open output folder',command=self.open_folder).pack(side='right')
+        self.count=tk.StringVar(value='0 road points');ttk.Label(main,textvariable=self.count,style='Count.TLabel').pack(anchor='w')
+        self.breakdown=tk.StringVar(value='');ttk.Label(main,textvariable=self.breakdown,style='Sub.TLabel',wraplength=740).pack(anchor='w')
+        self.progress=ttk.Progressbar(main,mode='determinate');self.progress.pack(fill='x',pady=(8,3));self.status=tk.StringVar(value='Ready');ttk.Label(main,textvariable=self.status).pack(anchor='w')
+        frame=ttk.Frame(main);frame.pack(fill='both',expand=True,pady=(8,0));self.log=tk.Text(frame,wrap='word',height=9,font=('Consolas',10),state='disabled');sb=ttk.Scrollbar(frame,command=self.log.yview);self.log.configure(yscrollcommand=sb.set);self.log.pack(side='left',fill='both',expand=True);sb.pack(side='right',fill='y')
+        ttk.Label(main,text='Export: beamguessr_roads.csv  |  Progress is saved automatically.',style='Sub.TLabel').pack(anchor='w',pady=(8,0))
+        root.protocol('WM_DELETE_WINDOW',self.close);root.after(100,self.poll)
+    def pick(self):
+        f=filedialog.askdirectory(initialdir=str(ROOT));
+        if f:self.folder.set(f)
+    def open_folder(self):
+        path=Path(self.folder.get()).expanduser();path.mkdir(parents=True,exist_ok=True)
+        if os.name=='nt':os.startfile(str(path))
+        else:messagebox.showinfo('Output folder',str(path.resolve()))
+    def append(self,s):
+        self.log.configure(state='normal');self.log.insert('end',s+'\n');self.log.see('end');self.log.configure(state='disabled')
+    def begin(self):
+        if self.worker and self.worker.is_alive():return
+        try:
+            settings=dict(source=self.source.get(),release=self.release.get().strip(),region=next((k for k,v in REGIONS.items() if v==self.region.get()),'all'),radius=int(self.radius.get()),points=int(self.points.get()),limit=int(self.limit.get()),folder=str(Path(self.folder.get()).expanduser().resolve()))
+            if not 100<=settings['radius']<=10000 or not 1<=settings['points']<=5 or settings['limit']<0:raise ValueError('Invalid settings')
+            if settings['source']=='OSM':settings['release']='live OSM'
+            elif not settings['release']:settings['release']='Auto'
+            if settings['source']=='Overture':
+                import overturemaps, shapely
+        except Exception as e:messagebox.showerror('Cannot start',str(e));return
+        self.stop.clear();self.start.configure(state='disabled');self.stopbutton.configure(state='normal');self.browse.configure(state='disabled')
+        for c in self.controls:c.configure(state='disabled')
+        self.append('Starting '+settings['source']+' collection.');self.status.set('Fetching road geometry...')
+        def work():
+            try:run_collection(settings,self.stop,lambda kind,data:self.events.put((kind,data)))
+            except Exception:self.events.put(('log',traceback.format_exc()))
+            finally:self.events.put(('done',None))
+        self.worker=threading.Thread(target=work,daemon=True);self.worker.start()
+    def halt(self):self.stop.set();self.status.set('Stopping after current request...');self.stopbutton.configure(state='disabled')
+    def close(self):
+        if self.worker and self.worker.is_alive():
+            self.halt();messagebox.showinfo('Saving progress','The active request must finish before closing. Completed anchors have already been saved.');return
+        self.root.destroy()
+    def poll(self):
+        try:
+            while True:
+                kind,data=self.events.get_nowait()
+                if kind=='log':self.append(data)
+                elif kind=='stats':
+                    i,n,rows=data;self.progress.configure(maximum=max(1,n),value=i);self.count.set(f'{len(rows):,} road points');self.breakdown.set('  |  '.join(f'{REGIONS[r]}: {sum(x["region"]==r for x in rows)}' for r in REGIONS));self.status.set(f'{i} / {n} anchors attempted this run')
+                elif kind=='done':
+                    self.start.configure(state='normal');self.stopbutton.configure(state='disabled');self.browse.configure(state='normal');self.status.set('Stopped / finished. Export saved if collection initialized.')
+                    for c in self.controls:c.configure(state='readonly' if isinstance(c,ttk.Combobox) else 'normal')
+        except queue.Empty:pass
+        self.root.after(100,self.poll)
+
+if __name__=='__main__':
+    root=tk.Tk();App(root);root.mainloop()
