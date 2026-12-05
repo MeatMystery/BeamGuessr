@@ -55,17 +55,27 @@ No additional Python installation, road collection utility, external map API key
 
 If the dedicated menu entry is unavailable, load BeamNG.Earth through Freeroam, then select **BeamGuessr (Clean HUD)** from the HUD Apps layout selector. Alternatively, add the BeamGuessr UI app manually; remove navigation and any other apps that expose your location if you use a custom layout.
 
-## Known issues
+## Known Issues
 
 ### Long world-loading times
 
-Some locations, especially previously uncached areas or places with complex road and terrain networks, can take several minutes to load. BeamNG.Earth downloads and generates real-world terrain and scenery on demand; a long wait is not necessarily a BeamGuessr error.
+Locations can take two minutes or longer to load, depending on your internet connection, PC specifications and the complexity of the surrounding terrain. Previously uncached locations may take considerably longer.
 
-- The round timer does not run during loading, and the vehicle is held stationary while readiness checks complete.
-- The loading screen reports the current stage, elapsed time and available streaming information. Its progress bar represents readiness checks, not the percentage of data downloaded.
-- There is no automatic round-loading timeout. After three minutes, a slow-loading notice appears while the game continues waiting.
-- If Earth reports a terminal location-loading failure, BeamGuessr attempts to select a replacement location without consuming the round. Slow but otherwise healthy loads are not automatically replaced.
-- If loading appears to be permanently stalled, inspect the Earth companion-server output or cancel the game. Restart Earth if its server is no longer responding.
+- Round timers do not begin until the world is ready.
+- There is no automatic loading timeout. Failed locations are automatically replaced without consuming a round.
+- If loading appears permanently stalled, check the BeamNG.Earth companion-server console or restart Earth.
+
+### Slow UI initialization and incorrect HUD layout
+
+UI apps may take longer than expected to initialize, and the dedicated BeamGuessr HUD layout may not apply correctly by default.
+
+For the time being, manually creating and saving a HUD layout is recommended:
+
+- **Upper left:** BeamGuessr
+- **Bottom left:** Vehicle Damage
+- **Bottom right:** Tachometer, Engine Start/Stop and Turbo Gauge
+
+Remove any navigation, minimap, coordinate and location indicator apps, as these may reveal your location during gameplay.
 
 ## About BeamGuessr
 
