@@ -200,7 +200,3 @@ BeamGuessr is an independent community project. Its software is licensed under t
 The road catalog is separately licensed under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). BeamNG.Earth is MIT-licensed. Natural Earth boundaries are public domain, and the bundled subdivision linework is LGPL-3.0-or-later. Preserve applicable upstream notices and data attribution. BeamNG.drive remains proprietary.
 
 [Software license (AGPL-3.0-only)](LICENSE) · [Data license](DATA_LICENSE.md) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
-
-### Vehicle resets and HUD sizing
-
-Each round requests a fresh vehicle reset before loading the destination, including Hard and Expert. Manual recovery restrictions apply during active gameplay. If an existing saved HUD layout remains narrow, resize the BeamGuessr app to 640 px using the UI Apps editor or restore the default BeamGuessr layout.
