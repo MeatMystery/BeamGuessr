@@ -1,4 +1,4 @@
--- BeamGuessr 0.2.29 | Independent single-player BeamNG.Earth add-on.
+-- BeamGuessr 0.2.39 | Independent single-player BeamNG.Earth add-on.
 local M = {}
 local SLOW_LOAD_NOTICE = 180
 local MAX_REPLACEMENTS, RETRY_DELAY = 3, 3
@@ -137,6 +137,15 @@ local function playerVehicle()
   local b=rawget(_G,'be')
   if b then local ok,v=pcall(function() return b:getPlayerVehicle(0) end); if ok then return v end end
 end
+-- Reset the existing vehicle before teleporting, never during timed driving.
+local function resetRoundVehicle()
+  local v=playerVehicle()
+  if not v then return false,'No player vehicle' end
+  local ok,result=pcall(function() return v:reset() end)
+  if not ok or result==false then return false,tostring(result) end
+  trace('INFO','Round vehicle reset requested')
+  return true
+end
 local function setHold(v,enabled)
   if not v then return false end
   local ok=pcall(function() v:queueLuaCommand('if controller and controller.setFreeze then controller.setFreeze('..(enabled and '1' or '0')..') end') end)
@@ -247,7 +256,20 @@ local function lobbyReady(a)
   if not a or probe(a,"inWorld")~=true or probe(a,"ready")~=true or not playerVehicle() then return false end
   local gs=rawget(_G,"core_gamestate")
   if probe(gs,"loading")==true then return false end
-  return true
+  if probe(a,'rebasing')==true then return false end
+  local st=streamingStatus()
+  if st then
+    return st.done==true and st.queued==0 and (tonumber(st.groups) or 0)==0 and (tonumber(st.transitions) or 0)==0 and (st.exactLevel==nil or (st.underLevel==st.exactLevel and not st.underOld))
+  end
+  local p=probe(a,'pose')
+  return type(p)=='table' and groundCheck(p)==true
+end
+local function lobbyStatus(a)
+  local st=streamingStatus()
+  return {earth=a~=nil and probe(a,'ready')==true,vehicle=playerVehicle()~=nil,
+    streaming=st~=nil,done=st and st.done==true,queued=st and st.queued,
+    groups=st and st.groups,transitions=st and st.transitions,
+    localDetail=st and (st.exactLevel==nil or (st.underLevel==st.exactLevel and not st.underOld))}
 end
 local function publish()
   local a=api()
@@ -255,7 +277,7 @@ local function publish()
   local payload={units=lengthUnits(),phase=phase,round=round,total=total,totalElapsed=totalElapsed,rounds=config.rounds,results=results,config=config,attempt=attempt,pin=pin,
     remaining=config.seconds>0 and math.max(0,config.seconds-elapsed) or nil,
     driven=driven,drivingLimitReached=drivingLimitReached,elapsed=elapsed,error=errorText,available=a~=nil,ready=probe(a,'ready') or false,
-    poolSize=poolCount(),regionCounts=regionCounts,countries=countryOptions,loading=wait,replacements=retries,slowLoading=phase=='loading' and not awaitingBegin and wait>=SLOW_LOAD_NOTICE,settling=settle,settleRequired=REQUIRED_SAMPLES,loadChecks=loadChecks,vehicleLocked=heldVehicle~=nil,startupGate=startupGate,awaitingBegin=awaitingBegin,cacheStatus=cacheStatus,lobby=lobbyActive,lobbyReady=lobbyReady(a),version="0.2.29"}
+    poolSize=poolCount(),regionCounts=regionCounts,countries=countryOptions,loading=wait,replacements=retries,slowLoading=phase=='loading' and not awaitingBegin and wait>=SLOW_LOAD_NOTICE,settling=settle,settleRequired=REQUIRED_SAMPLES,loadChecks=loadChecks,vehicleLocked=heldVehicle~=nil,startupGate=startupGate,awaitingBegin=awaitingBegin,cacheStatus=cacheStatus,lobby=lobbyActive,lobbyReady=lobbyReady(a),lobbyStatus=phase=='idle' and lobbyStatus(a) or nil,catalogReady=#pool>0,version="0.2.39"}
   -- Never send current or spawn coordinates to the UI until the round is scored.
   if guihooks then guihooks.trigger('BeamGuessrState',payload) end
   return payload
@@ -406,14 +428,14 @@ local function reset()
   stablePose=nil;startupGate=false;awaitingBegin,beginConfirmed=false,false
   loadChecks,lastSample={},-100
   phase,round,total,results,deck='idle',0,0,{},{ }
-  config=configure(nil,nil,'country:united-states-of-america',34.2); pin=nil; previousIndex=nil; cameraWarned=false
+  config=configure(1500,5,'country:united-states-of-america',57,true,true,true); pin=nil; previousIndex=nil; cameraWarned=false
   retries,retryAt,failedIndices,anchorBefore,pendingSeen=0,0,{},nil,false
   target,origin,last,pendingKind,lastVehicle=nil,nil,nil,nil,nil
   wait,driven,elapsed,errorText=0,0,0,nil
   settle,observedBusy,completionSeen,lastReady,lastProgress,arrival=0,false,false,nil,0,nil
 end
 reset()
-trace('INFO','BeamGuessr 0.2.29 loaded')
+trace('INFO','BeamGuessr 0.2.39 loaded')
 local function fail(msg)
   releaseLoadPause();warmupAt=nil;physicsReleased=false
   drivingLimitReached=false
@@ -501,6 +523,9 @@ local function requestRound(replacing)
   if not target then fail('No remaining locations');return end
   previousIndex=target.index
   if config.roadOnly then trace('INFO','Selected fixed verified road coordinate (no runtime road search)') end
+  local repaired,reason=resetRoundVehicle()
+  if not repaired then fail('Could not reset vehicle: '..tostring(reason));return end
+  lastHold=-100;holdVehicle()
   publish() -- mask the scenery as soon as the round enters loading
   local st=coreState(); anchorBefore=st and st.anchorId; pendingSeen=false
   local called,ok,reason=pcall(a.teleport,target.lat,target.lon,'BeamGuessr')
@@ -536,11 +561,15 @@ function M.launchStaged() return phase=='loading' and startupGate end
 function M.launchToken() if M.launchStaged() then return attempt end end
 function M.adoptLaunch(plan)
   if not M.launchStaged() or not target or target.lat~=plan.lat or target.lon~=plan.lon then if not M.stageLaunch(plan) then return false end end
+  local repaired,reason=resetRoundVehicle()
+  if not repaired then fail('Could not reset vehicle: '..tostring(reason));return false end
+  lastHold=-100;holdVehicle()
   startupGate=false;settle=0;stablePose=nil;lastSample=-100
   trace('INFO','Adopting first-round startup coordinate without another teleport');publish();return true
 end
 function M.start(useCurrent,seconds,rounds,region,rangeKm,labels,skip,freecam,notes,roads,roadOnly,guessTarget,splash,resets,cacheMode,cacheRadius,cacheDelay,lightMap,confirmStart,firstPerson)
   if phase=='loading' or phase=='driving' then return end
+  if lobbyActive and not lobbyReady(api()) then publish();return end
   local newConfig=configure(seconds,rounds,region,rangeKm,labels,skip,freecam,notes,roads,roadOnly,guessTarget,splash,resets,cacheMode,cacheRadius,cacheDelay,lightMap,confirmStart,firstPerson)
   local seed=pendingSeed and sameConfig(newConfig,pendingSeed.config) and pendingSeed or nil
   local reserved=lobbyActive and newConfig.region==config.region and newConfig.roadOnly==config.roadOnly and nextTarget or nil
@@ -610,12 +639,12 @@ function M.copyCompletedSeed(code,token)
   if guihooks then guihooks.trigger('BeamGuessrResultAction',{message=ok and 'Game seed copied to clipboard.' or 'Clipboard unavailable. Select and copy the seed below.'}) end
   return ok
 end
-local projectLinks={guide='https://github.com/MeatMystery/BeamGuessr#readme',issues='https://github.com/MeatMystery/BeamGuessr/issues',report='https://github.com/MeatMystery/BeamGuessr/issues/new/choose'}
-function M.openGuide(kind)
-  local url=projectLinks[kind or 'guide'];if not url then return false end
+function M.copyProjectLink()
   local ok=false
-  if type(openWebBrowser)=='function' then local called,result=pcall(openWebBrowser,url);ok=called and result~=false end
-  if guihooks then guihooks.trigger('BeamGuessrProjectAction',{message=ok and '' or 'Unable to open external browser.'}) end
+  if type(setClipboard)=='function' then
+    local called,result=pcall(setClipboard,'https://github.com/MeatMystery/BeamGuessr');ok=called and result~=false
+  end
+  if guihooks then guihooks.trigger('BeamGuessrProjectAction',{message=ok and 'GitHub link copied.' or 'Select the URL and copy it manually.'}) end
   return ok
 end
 function M.loadSeed(seed)
@@ -682,6 +711,10 @@ function M.nextRound()
 end
 function M.retry(useCurrent)
   if phase=='error' then requestRound() end
+end
+function M.endResults()
+  if phase~='result' then return false end
+  phase='finished'; stopCache(); publish(); return true
 end
 function M.cancel() trace('INFO','Game cancelled'); reset(); publish() end
 function M.state() return publish() end
@@ -905,7 +938,7 @@ function M.mapTiles(tiles)
 end
 function M.debugState()
   local a=api(); local major,minor=probe(a,'version')
-  local data={catalogCount=#pool,mapGuardCount=#mapGuards,tileStatus=tileStatus,cacheStatus=cacheStatus,drivingLimitReached=drivingLimitReached,version='0.2.29',earthVersion=probe(a,'earthVersion') or 'unknown',apiVersion=major and (tostring(major)..'.'..tostring(minor or '?')) or 'unavailable',phase=phase,round=round,config=config,elapsed=elapsed,remaining=config.seconds>0 and math.max(0,config.seconds-elapsed) or nil,pinSet=pin~=nil,ready=probe(a,'ready') or false,connected=probe(a,'connected'),inWorld=probe(a,'inWorld') or false,wait=wait,slowLoading=phase=='loading' and not awaitingBegin and wait>=SLOW_LOAD_NOTICE,replacements=retries,stable=settle,loadChecks=loadChecks,vehicleLocked=heldVehicle~=nil,busySeen=observedBusy,completionSeen=completionSeen,sequence=debugSequence,lines=debugLines}
+  local data={catalogCount=#pool,mapGuardCount=#mapGuards,tileStatus=tileStatus,cacheStatus=cacheStatus,drivingLimitReached=drivingLimitReached,version='0.2.39',earthVersion=probe(a,'earthVersion') or 'unknown',apiVersion=major and (tostring(major)..'.'..tostring(minor or '?')) or 'unavailable',phase=phase,round=round,config=config,elapsed=elapsed,remaining=config.seconds>0 and math.max(0,config.seconds-elapsed) or nil,pinSet=pin~=nil,ready=probe(a,'ready') or false,connected=probe(a,'connected'),inWorld=probe(a,'inWorld') or false,wait=wait,slowLoading=phase=='loading' and not awaitingBegin and wait>=SLOW_LOAD_NOTICE,replacements=retries,stable=settle,loadChecks=loadChecks,vehicleLocked=heldVehicle~=nil,busySeen=observedBusy,completionSeen=completionSeen,sequence=debugSequence,lines=debugLines}
   if guihooks then guihooks.trigger('BeamGuessrDebug',data) end
   return data
 end

@@ -9,8 +9,8 @@ with zipfile.ZipFile(sys.argv[1]) as z:
     assert 'damageApp' not in apps and 'damageApp' in d['removedApps']
     assert apps['beamGuessr']['placement']['top']=='0px' and apps['beamGuessr']['placement']['left']=='0px'
     assert {'navigation','inputHints','topCenterApps','topLeftApps','dragRace','beamngEarthStatus','beamngEarthCredits','beamngEarthBanner'}<=set(d['removedApps'])
-    assert apps['beamGuessr']['placement']['width']=='520px' and apps['beamGuessr']['placement']['height']=='100%' and apps['beamGuessr']['appVersion']>=1
-    app=json.loads(z.read('ui/modules/apps/BeamGuessr/app.json')); assert app['css']['width']=='520px' and app['css']['height']=='100%'
+    assert apps['beamGuessr']['placement']['width']=='640px' and apps['beamGuessr']['placement']['height']=='100%' and apps['beamGuessr']['appVersion']>=1
+    app=json.loads(z.read('ui/modules/apps/BeamGuessr/app.json')); assert app['css']['width']=='640px' and app['css']['height']=='100%'
     markup=z.read('ui/modules/apps/BeamGuessr/app.html'); assert b'rgba(15,23,33,.92)' in markup and b'.bg-root.bg-compact{height:auto' in markup
     assert 'settings/ui_apps/originalLayouts/default/beamGuessr.uilayout.json' not in z.namelist()
     assert b'For a dedicated HUD' not in z.read('ui/modules/apps/BeamGuessr/app.html')

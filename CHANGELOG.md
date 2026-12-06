@@ -2,6 +2,55 @@
 
 Development milestones, newest first. Early builds were private prototypes; entries describe implemented changes rather than claiming every build was publicly released or tested in-game.
 
+## v0.2.39
+
+- Keep Quick tips and GitHub information at the top of the lobby, collapsed by default.
+
+## v0.2.38
+
+- Widen default HUD app and clean layout to 640 px; retain narrower gameplay panel.
+- Request a vehicle reset before each round teleport, including restricted difficulties.
+- Retain active-round recovery restrictions and stabilization checks.
+
+## v0.2.37
+
+- Replace native Custom configuration dropdowns with clickable option buttons.
+
+## v0.2.36
+
+- Restore expanded Quick tips and GitHub information above the pinned Start game control.
+
+## v0.2.35
+
+- Pin a prominent Start game control with live readiness status above scrollable configuration.
+- Widen the lobby, collapse Quick tips and compact GitHub controls.
+- Default to Easy difficulty.
+
+## v0.2.34
+
+- Replace blocked external-browser links with a selectable repository URL and clipboard action in the lobby and final results.
+
+## v0.2.33
+
+- End game from round results preserves completed rounds in the final summary.
+- Try the UI host external-browser bridge before the existing native fallback.
+
+## v0.2.32
+
+- Temporarily disable the lobby cover; allow configuration during scenery streaming.
+- Show live lobby readiness details and gate only game start.
+
+## v0.2.31
+
+- Prefer platform URL opening when available, with native browser fallback and diagnostic logging.
+- Verify packaged road catalog against the original v0.2.26 distribution.
+
+## v0.2.30
+
+- Restore embedded road catalog in the installable package.
+- Cover the full viewport during lobby terrain initialization.
+- Report missing catalog explicitly.
+
 ## v0.2.29
 
 - Compact side-by-side project buttons; native browser requests without clipboard fallback.

@@ -2,7 +2,7 @@ local latest,debugData; local guessToggles=0;local guessToken; local teleports,r
 beamngEarth_api={version=function()return 1,8 end,earthVersion=function()return 'mock' end,connected=function()return true end,ready=function()return ready end,inWorld=function()return true end,pose=function()return position end,gpsClear=function()end,teleport=function(a,b)teleports=teleports+1;destination={lat=a,lon=b,speed=0};ready=false;return true end}
 beamngEarth_core={statusbar={enabled=true}}
 guihooks={trigger=function(name,data)if name=='BeamGuessrState'then latest=data elseif name=='BeamGuessrDebug'then debugData=data elseif name=='BeamGuessrToggleGuess' then guessToggles=guessToggles+1;guessToken=data end end}
-local commands={};local vehicle={queueLuaCommand=function(self,cmd)commands[#commands+1]=cmd end,getPosition=function()return {} end};be={getPlayerVehicle=function()return vehicle end}
+local resets=0;local commands={};local vehicle={reset=function(self)resets=resets+1 end,queueLuaCommand=function(self,cmd)commands[#commands+1]=cmd end,getPosition=function()return {} end};be={getPlayerVehicle=function()return vehicle end}
 map={findClosestRoad=function()roadChecks=roadChecks+1;error('road search prohibited')end}
 local stream={done=true,queued=0,groups=0,transitions=0,underLevel=-2,exactLevel=-2,underOld=false};beamngEarth_farfield={stats=function()return stream end}
 local m=assert(loadfile(arg and arg[1] or '/tmp/beamguessr_packaged.lua'))()
@@ -10,6 +10,9 @@ local function arrive() position=destination;ready=true;m.onBeamNGEarthTeleporte
 local allowed={}; local expectedCounts={}; local expectedTotal=0
 local f=assert(io.open('data/roads.csv'));f:read('*l');for line in f:lines() do local r,n,slot,lat,lon=line:match('^([^,]+),([^,]+),([^,]+),([^,]+),([^,]+),');if r and tonumber(lat) and tonumber(lon) then allowed[string.format('%.9f,%.9f',tonumber(lat),tonumber(lon))]=r;expectedCounts[r]=(expectedCounts[r] or 0)+1;expectedTotal=expectedTotal+1 end end;f:close()
 assert(m.debugState().catalogCount==expectedTotal)
+assert(expectedTotal==31016)
+assert(m.enableLobby());stream.done=false;stream.queued=5;assert(not m.state().lobbyReady);stream.done=true;stream.queued=0;assert(m.state().lobbyReady);m.cancel()
+
 for _,r in ipairs({'na','sa','eu','af','as','oc'}) do
  local before=teleports;local seen={};m.start(false,300,5,r,8);assert(latest.poolSize==expectedCounts[r] and latest.phase=='loading')
  for i=1,5 do
@@ -83,7 +86,7 @@ world=false;ready=false;local before=teleports;local launchPlan
 extensions={beamGuessr=m};local li={chosen=function()return 'default'end,placeId=function()return nil end};local ps={find=function()return nil end}
 local originalChosen,originalFind=li.chosen,ps.find
 package.loaded['beamngEarth/levelinfo']=li;package.loaded['beamngEarth/places']=ps
-local newVehicle={queueLuaCommand=vehicle.queueLuaCommand,getPosition=vehicle.getPosition,getJBeamFilename=function()return 'covet'end}
+local newVehicle={reset=vehicle.reset,queueLuaCommand=vehicle.queueLuaCommand,getPosition=vehicle.getPosition,getJBeamFilename=function()return 'covet'end}
 local currentVehicle=vehicle;be.getPlayerVehicle=function()return currentVehicle end
 core_vehicles={getModelList=function()return {models={{key='covet',Name='Covet'}}}end,getConfigList=function()return {configs={{model_key='covet',key='base'}}}end,replaceVehicle=function(model,opts)assert(model=='covet' and opts.config=='base');currentVehicle=newVehicle;return true end}
 freeroam_freeroam.startFreeroam=function(path)assert(path=='levels/beamng_earth/');launchPlan=ps.find(li.placeId(li.chosen()));assert(launchPlan and launchPlan.lat);world=true end

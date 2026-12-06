@@ -28,16 +28,18 @@ angular.module('beamng.apps').directive('beamGuessr', ['$http', '$interval', fun
     scope.roundAllowance=function(c){return c&&c.rangeKm?scope.distanceText(c.rangeKm)+' driving limit':'Unlimited driving';};
     scope.roundInfo=function(c){return (c&&c.seconds?c.seconds/60+' min':'Unlimited time')+' · '+scope.roundAllowance(c);};
     scope.rangeOptions=[0,1,2,3,5,8,10,11.4,15,17,22.8,25,33,34.2,50,57,100,250,500];
-    scope.cfg={seconds:900,rounds:5,region:'country:united-states-of-america',rangeKm:34.2,freecam:false,firstPerson:false,labels:true,skip:true,notes:true,roads:true,roadOnly:true,guessTarget:'start',splash:true,resets:true,cacheMode:'world',cacheRadius:2,cacheDelay:5,lightMap:false,confirmStart:false};
+    scope.customTimes=[0,120,300,600,900,1200,1500];scope.customRounds=[1,3,5,10];scope.customTargets=['start','current'];
+    scope.setCustom=function(k,v){var allowed={seconds:scope.customTimes,rounds:scope.customRounds,rangeKm:scope.rangeOptions,guessTarget:scope.customTargets};if(scope.selectedMode==='Custom'&&allowed[k]&&allowed[k].indexOf(v)!==-1)scope.cfg[k]=v;};
+    scope.cfg={seconds:1500,rounds:5,region:'country:united-states-of-america',rangeKm:57,freecam:true,firstPerson:false,labels:true,skip:true,notes:true,roads:true,roadOnly:true,guessTarget:'start',splash:true,resets:true,cacheMode:'world',cacheRadius:2,cacheDelay:5,lightMap:false,confirmStart:false};
     scope.modes=[{seconds:0,rangeKm:0,freecam:true,resets:true,name:'Practice'},{seconds:1500,rangeKm:57,freecam:true,resets:true,name:'Easy'},{seconds:900,rangeKm:34.2,freecam:false,resets:true,name:'Normal'},{seconds:600,rangeKm:22.8,freecam:false,resets:false,name:'Hard'},{seconds:300,rangeKm:11.4,freecam:false,resets:false,firstPerson:true,name:'Expert'},{name:'Custom',custom:true}];
-    scope.selectedMode='Normal';scope.performance={open:false,info:false};
+    scope.selectedMode='Easy';scope.tips={open:false};scope.toggleTips=function(){scope.tips.open=!scope.tips.open;};scope.performance={open:false,info:false};
     scope.togglePerformance=function(){scope.performance.open=!scope.performance.open;};
     scope.togglePerformanceInfo=function(){scope.performance.info=!scope.performance.info;};
     scope.closePerformanceInfo=function(){scope.performance.info=false;};
     scope.setPerformance=function(k,v){var allowed={cacheMode:['off','data','world'],cacheRadius:[1,2,3,5],cacheDelay:[0,5,15,30],confirmStart:[true,false]};if(allowed[k]&&allowed[k].indexOf(v)!==-1)scope.cfg[k]=v;};
     scope.preset=function(m){scope.selectedMode=m.name;if(m.custom)return;scope.cfg={seconds:m.seconds,rounds:5,region:scope.cfg.region,rangeKm:m.rangeKm,freecam:m.freecam,firstPerson:!!m.firstPerson,labels:true,skip:true,notes:true,roads:true,roadOnly:true,guessTarget:'start',splash:true,resets:m.resets,cacheMode:scope.cfg.cacheMode,cacheRadius:scope.cfg.cacheRadius,cacheDelay:scope.cfg.cacheDelay,lightMap:scope.cfg.lightMap,confirmStart:scope.cfg.confirmStart};};
     scope.isPreset=function(m){return scope.selectedMode===m.name;};
-    scope.resetCfg=function(){scope.cfg.region='country:united-states-of-america';scope.cfg.cacheMode='world';scope.cfg.cacheRadius=2;scope.cfg.cacheDelay=5;scope.cfg.confirmStart=false;scope.preset(scope.modes[2]);};
+    scope.resetCfg=function(){scope.cfg.region='country:united-states-of-america';scope.cfg.cacheMode='world';scope.cfg.cacheRadius=2;scope.cfg.cacheDelay=5;scope.cfg.confirmStart=false;scope.preset(scope.modes[1]);};
     scope.notePins=[];
     scope.clearNotes=function(){scope.notePins=[];draw();};
     scope.clearGuess=function(){scope.pin=null;call('clearPin('+scope.s.attempt+')');draw();};
@@ -52,6 +54,16 @@ angular.module('beamng.apps').directive('beamGuessr', ['$http', '$interval', fun
     scope.selectRegion=function(id){if(scope.cfg.roadOnly&&(id==='world'||scope.countFor(id)))scope.cfg.region=id;};
     scope.regionName=function(){if(!scope.cfg.roadOnly)return 'Worldwide';var list=scope.primaryRegions.concat(scope.continents,scope.s.countries||[]);for(var i=0;i<list.length;i++)if(list[i].id===scope.cfg.region)return list[i].name;return scope.cfg.region;};
     // Append to the UI document, outside the resizable app and its clipping area.
+    var lobbyCover=null, enableLobbyCover=false;
+    function hideLobbyCover(){if(lobbyCover&&lobbyCover.parentNode)lobbyCover.parentNode.removeChild(lobbyCover);lobbyCover=null;}
+    function syncLobbyCover(s){
+      if(!enableLobbyCover||s.phase!=='idle'||s.lobbyReady===true||!s.lobby){hideLobbyCover();return;}
+      if(lobbyCover||typeof document==='undefined'||!document.body)return;
+      lobbyCover=document.createElement('div');lobbyCover.id='beamguessr-lobby-cover';lobbyCover.style.cssText='position:fixed;inset:0;z-index:2147483646;background:#101923;color:#eaf1f8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font:16px Arial,sans-serif;text-align:center;pointer-events:auto;padding:24px;';
+      var brand=document.createElement('div');brand.textContent='BeamGuessr';brand.style.cssText='font-size:clamp(36px,6vw,80px);font-weight:800;color:#f18a43';lobbyCover.appendChild(brand);
+      var msg=document.createElement('div');msg.textContent='Preparing configuration lobby — waiting for scenery';lobbyCover.appendChild(msg);
+      document.body.appendChild(lobbyCover);
+    }
     var splashNode=null,splashStage=null,splashRound=null,splashFill=null,splashTrack=null,splashMeta=null,splashBegin=null,splashRows=[];
     function hideSplash(){if(splashNode&&splashNode.parentNode)splashNode.parentNode.removeChild(splashNode);splashNode=splashStage=splashRound=splashFill=splashTrack=splashMeta=splashBegin=null;splashRows=[];}
     function showSplash(s){
@@ -96,7 +108,7 @@ angular.module('beamng.apps').directive('beamGuessr', ['$http', '$interval', fun
       status(3,collision?'Ready':collisionFallback?'Not reported (terrain fallback)':dest?'Checking ground':'Pending',collision||collisionFallback?'done':dest?'active':'');
       status(4,stable?stable+' / '+required+' checks':stage==='Resuming physics for vehicle settling'?'Resuming physics':dest&&c.stopped===false?'Waiting for vehicle to stop':'Pending',stable===required?'done':dest?'active':'');
     }
-    function syncSplash(s){if(s.phase==='loading'&&s.config&&(s.config.splash!==false||s.awaitingBegin||s.startupGate||s.config.confirmStart&&s.loadChecks&&s.loadChecks.warmupRemaining!=null))showSplash(s);else hideSplash();}
+    function syncSplash(s){syncLobbyCover(s);if(s.phase==='loading'&&s.config&&(s.config.splash!==false||s.awaitingBegin||s.startupGate||s.config.confirmStart&&s.loadChecks&&s.loadChecks.warmupRemaining!=null))showSplash(s);else hideSplash();}
     scope.confirmRound=function(){if(scope.s.phase==='loading'&&scope.s.awaitingBegin&&typeof scope.s.attempt==='number')call('confirmRound('+scope.s.attempt+')');};
     scope.gameLength=function(){return scope.cfg.seconds ? (scope.cfg.seconds*scope.cfg.rounds/60)+' min' : 'Unlimited';};
     function setPin(g){if(scope.s.phase!=='driving'||typeof scope.s.attempt!=='number')return;scope.pin=g;call('setPin('+g.lat.toFixed(8)+','+g.lon.toFixed(8)+','+scope.s.attempt+')');draw();}
@@ -201,8 +213,8 @@ angular.module('beamng.apps').directive('beamGuessr', ['$http', '$interval', fun
     scope.clearSeed=function(){loadedSignature=null;scope.seed.active=false;scope.seed.message='Random locations enabled.';call('clearSeed()');};
     function checkSeed(){if(loadedSignature&&loadedSignature!==seedSignature())scope.clearSeed();}
     scope.$on('BeamGuessrSeed',function(e,r){scope.$evalAsync(function(){scope.seed.busy=false;if(!r||r.error||!r.seed){seedAction=null;scope.seed.message=r&&r.error||'Seed request failed.';return;}try{scope.seed.code=encodeSeed(r.seed);}catch(err){seedAction=null;scope.seed.message='Unable to encode this seed configuration.';return;}if(seedAction==='load'){scope.cfg=Object.assign({},r.seed.config);scope.selectedMode='Custom';loadedSignature=seedSignature();scope.seed.active=true;scope.seed.dialog='';scope.seed.message='Seed loaded.';}else if(seedAction==='save'){try{window.localStorage.setItem('beamguessr.seed.v1',scope.seed.code);scope.seed.message='Saved locally. Copy to share; load to play this seed.';}catch(e){scope.seed.message='Copy to share; local storage unavailable.';}}seedAction=null;});});
-    scope.start=function(){if(scope.seed.busy||scope.seed.dialog)return;checkSeed();syncLobby();var c=scope.cfg;if(c.splash&&scope.s.ready&&(!c.roadOnly||scope.regionCount()))showSplash({round:1,rounds:c.rounds});call('start('+['false',Number(c.seconds),Number(c.rounds),JSON.stringify(c.roadOnly?c.region:"world"),Number(c.rangeKm),c.labels?'true':'false',c.skip?'true':'false',c.freecam&&!c.firstPerson?'true':'false',c.notes?'true':'false',c.roads?'true':'false',c.roadOnly?'true':'false',JSON.stringify(c.guessTarget==='current'?'current':'start'),c.splash?'true':'false',c.resets?'true':'false',JSON.stringify(c.cacheMode||'off'),Number(c.cacheRadius),Number(c.cacheDelay),c.lightMap?'true':'false',c.confirmStart?'true':'false',c.firstPerson?'true':'false'].join(',')+')');};
-    function coverNext(n){if(scope.s.config&&scope.s.config.splash!==false)showSplash({round:n,rounds:scope.s.rounds});}scope.next=function(){coverNext((scope.s.round||0)+1);call('nextRound()');};scope.retry=function(){coverNext(scope.s.round||1);call('retry(false)');};scope.skip=function(){if(scope.s.phase==='driving'&&scope.s.config&&scope.s.config.skip)call('skip('+scope.s.attempt+')');};scope.cancel=function(){loadedSignature=null;scope.seed.active=false;call('cancel()');};
+    scope.start=function(){if(scope.seed.busy||scope.seed.dialog||!scope.canStart())return;checkSeed();syncLobby();var c=scope.cfg;if(c.splash&&scope.s.ready&&(!c.roadOnly||scope.regionCount()))showSplash({round:1,rounds:c.rounds});call('start('+['false',Number(c.seconds),Number(c.rounds),JSON.stringify(c.roadOnly?c.region:"world"),Number(c.rangeKm),c.labels?'true':'false',c.skip?'true':'false',c.freecam&&!c.firstPerson?'true':'false',c.notes?'true':'false',c.roads?'true':'false',c.roadOnly?'true':'false',JSON.stringify(c.guessTarget==='current'?'current':'start'),c.splash?'true':'false',c.resets?'true':'false',JSON.stringify(c.cacheMode||'off'),Number(c.cacheRadius),Number(c.cacheDelay),c.lightMap?'true':'false',c.confirmStart?'true':'false',c.firstPerson?'true':'false'].join(',')+')');};
+    function coverNext(n){if(scope.s.config&&scope.s.config.splash!==false)showSplash({round:n,rounds:scope.s.rounds});}scope.next=function(){coverNext((scope.s.round||0)+1);call('nextRound()');};scope.retry=function(){coverNext(scope.s.round||1);call('retry(false)');};scope.skip=function(){if(scope.s.phase==='driving'&&scope.s.config&&scope.s.config.skip)call('skip('+scope.s.attempt+')');};scope.endResults=function(){if(scope.s.phase==='result')call('endResults()');};scope.cancel=function(){loadedSignature=null;scope.seed.active=false;call('cancel()');};
     scope.submit=function(){if(scope.pin&&scope.s.phase==='driving'){call('guess('+scope.pin.lat.toFixed(8)+','+scope.pin.lon.toFixed(8)+','+scope.s.attempt+')');}};
     scope.time=function(s){s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+':'+('0'+s%60).slice(-2);};
     scope.countdown=function(s){return scope.time(Math.ceil(s||0));};
@@ -211,11 +223,13 @@ angular.module('beamng.apps').directive('beamGuessr', ['$http', '$interval', fun
     scope.allResults=function(){scope.resetMap();};
     scope.selectedHistory=function(){return (scope.s.results||[]).find(function(r){return r.round===scope.selectedResult;});};
     scope.teleportResult=function(){if(scope.s.phase==='finished'&&scope.s.ready){scope.resultMessage='Requesting teleport...';call('teleportResult('+Number(scope.selectedResult)+','+JSON.stringify(scope.selectedPoint)+')');}};
-    scope.projectLinks={guide:'https://github.com/MeatMystery/BeamGuessr#readme',issues:'https://github.com/MeatMystery/BeamGuessr/issues',report:'https://github.com/MeatMystery/BeamGuessr/issues/new/choose'};
-    scope.openGuide=function(kind){kind=kind||'guide';if(!scope.projectLinks[kind])return;scope.projectError='';call(kind==='guide'?'openGuide()':'openGuide('+JSON.stringify(kind)+')');};
-    scope.$on('BeamGuessrProjectAction',function(e,r){scope.$evalAsync(function(){scope.projectError=r&&r.message||'';});});
-    scope.lobbyWaiting=function(){return !scope.s.phase || (scope.s.phase==='idle' && scope.s.lobbyReady!==true);};
-    scope.refreshLobby=function(){call('state()');};
+    scope.projectUrl='https://github.com/MeatMystery/BeamGuessr';
+    scope.copyProjectLink=function(){scope.projectMessage='';call('copyProjectLink()');};
+    scope.$on('BeamGuessrProjectAction',function(e,r){scope.$evalAsync(function(){scope.projectMessage=r&&r.message||'';});});
+    scope.lobbyWaiting=function(){return !scope.s.phase;};
+    scope.canStart=function(){return scope.s.ready && (!scope.s.lobby || scope.s.lobbyReady===true) && (!scope.cfg.roadOnly || scope.regionCount());};
+    scope.startStatus=function(){var s=scope.s,l=s.lobbyStatus||{};if(scope.seed.busy||scope.seed.dialog)return 'Finish seed configuration';if(s.catalogReady===false)return 'Road catalog missing';if(!s.ready||s.lobby&&!l.earth)return 'Initializing world...';if(s.lobby&&!s.lobbyReady){if(!l.vehicle)return 'Waiting for vehicle...';return 'Loading assets...'+(l.streaming?' '+(l.queued||0)+' queued requests':'');}if(scope.cfg.roadOnly&&!scope.regionCount())return 'Select a region with available locations';return 'Ready to play';};
+    scope.startLoading=function(){return /^(Initializing|Waiting|Loading)/.test(scope.startStatus());};
     scope.copyGameSeed=function(){if(scope.s.phase==='finished'){scope.resultMessage='Preparing game seed...';call('requestCompletedSeed()');}};
     scope.$on('BeamGuessrCompletedSeed',function(e,r){scope.$evalAsync(function(){
       if(scope.s.phase!=='finished'||!r||r.attempt!==scope.s.attempt)return;
@@ -297,6 +311,6 @@ angular.module('beamng.apps').directive('beamGuessr', ['$http', '$interval', fun
     function refreshMapLayers(){epoch++;pending=false;requestId++;unavailableUntil=0;roadStatus(scope.mapLayer==='offline'?(scope.roadsOverlay?'Borders + roads overlay':'Borders · offline'):scope.mapLayer==='sat'?'Satellite map':'Road map');syncRoad();draw();}
     scope.setMapLayer=function(layer){if(['sat','map','offline'].indexOf(layer)<0)return;scope.mapLayer=layer;refreshMapLayers();};
     var refresh=$interval(function(){if(tipAnchor&&(!tipAnchor.isConnected||!tipAnchor.getClientRects().length))hideTooltip();syncRoad();draw();},250,0,false);init();
-    scope.$on('$destroy',function(){removeTooltips();hideSplash();disposed=true;epoch++;tileImages=Object.create(null);tileFailures=Object.create(null);$interval.cancel(refresh);canvas.removeEventListener('contextmenu',noteContext);canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);canvas.removeEventListener('pointerup',up);canvas.removeEventListener('pointercancel',cancelDrag);canvas.removeEventListener('wheel',wheel);/* HUD remounts do not cancel the game. Mission end and explicit Cancel own cleanup. */});
+    scope.$on('$destroy',function(){removeTooltips();hideSplash();hideLobbyCover();disposed=true;epoch++;tileImages=Object.create(null);tileFailures=Object.create(null);$interval.cancel(refresh);canvas.removeEventListener('contextmenu',noteContext);canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);canvas.removeEventListener('pointerup',up);canvas.removeEventListener('pointercancel',cancelDrag);canvas.removeEventListener('wheel',wheel);/* HUD remounts do not cancel the game. Mission end and explicit Cancel own cleanup. */});
   }};
 }]);

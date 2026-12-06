@@ -2,7 +2,7 @@ local latest,debugData; local teleports,roadChecks=0,0; local position={lat=0,lo
 beamngEarth_api={version=function()return 1,8 end,earthVersion=function()return 'mock' end,connected=function()return true end,ready=function()return ready end,inWorld=function()return true end,pose=function()return position end,gpsClear=function()end,teleport=function(a,b)teleports=teleports+1;destination={lat=a,lon=b,speed=0};ready=false;return true end}
 beamngEarth_core={statusbar={enabled=true}}
 guihooks={trigger=function(name,data)if name=='BeamGuessrState'then latest=data elseif name=='BeamGuessrDebug'then debugData=data end end}
-local commands={};local vehicle={queueLuaCommand=function(self,cmd)commands[#commands+1]=cmd end,getPosition=function()return {} end};be={getPlayerVehicle=function()return vehicle end}
+local resets=0;local commands={};local vehicle={reset=function(self)resets=resets+1 end,queueLuaCommand=function(self,cmd)commands[#commands+1]=cmd end,getPosition=function()return {} end};be={getPlayerVehicle=function()return vehicle end}
 map={findClosestRoad=function()roadChecks=roadChecks+1;error('road search prohibited')end}
 local stream={done=true,queued=0,groups=0,transitions=0,underLevel=-2,exactLevel=-2,underOld=false};beamngEarth_farfield={stats=function()return stream end}
 local f=assert(io.open('mod/lua/ge/extensions/beamGuessr.lua'));local src=f:read('*a');f:close()
@@ -149,7 +149,7 @@ startCapped(120,1,0,false);position={lat=destination.lat+.1,lon=destination.lon,
 print('Driving budget: camera exclusion, latched hold, continued timer and guessing, timeout, skip, new round, unlimited time/range and cancellation passed')
 -- Seed round order and full config, imported with catalog verification.
 ready=true;core.pending=nil;core.loadingFault=nil;m.enableLobby();m.configureLobby('na',true,'off',2,5)
-local cfg=m.state().config;cfg.rounds=3;cfg.seconds=120;cfg.rangeKm=3;cfg.resets=false
+local cfg=m.state().config;cfg.rounds=3;cfg.seconds=120;cfg.rangeKm=3;cfg.resets=false;cfg.freecam=false
 local seed,err=m.saveSeed(cfg);assert(seed and not err and #seed.locations==3 and seed.config.seconds==120 and not seed.config.resets)
 local original={};for i,p in ipairs(seed.locations) do original[i]={lat=p.lat,lon=p.lon} end
 assert(not m.loadSeed({schema=2,config=cfg,locations=original}))
@@ -216,6 +216,21 @@ local exported;local previousTrigger=guihooks.trigger;guihooks.trigger=function(
 assert(m.requestCompletedSeed() and exported.attempt==latest.attempt and exported.seed.locations[1].lat==played[1].lat)
 local copiedCode;setClipboard=function(t)copiedCode=t end;assert(not m.copyCompletedSeed('BG3:abc',latest.attempt-1));assert(m.copyCompletedSeed('BG3:abc',latest.attempt) and copiedCode=='BG3:abc')
 setClipboard=function()return false end;assert(not m.copyCompletedSeed('BG3:abc',latest.attempt))
-local url;openWebBrowser=function(u)url=u end;assert(m.openGuide() and url=='https://github.com/MeatMystery/BeamGuessr#readme')
+local url;setClipboard=function(u)url=u end;assert(m.copyProjectLink() and url=='https://github.com/MeatMystery/BeamGuessr')
+setClipboard=function()return false end;assert(not m.copyProjectLink())
 m.cancel();assert(not m.completedSeed());assert(m.loadSeed(completed));m.cancel();guihooks.trigger=previousTrigger
 print('Completed seed: successful replacement, skipped round, original coordinate, no early disclosure, reload, clipboard and guide passed')
+
+-- Every new round resets before teleport, even when manual recovery is blocked.
+local oldAdd=core_input_actionFilter.addAction;core_input_actionFilter.addAction=function(p,n,v) if n=='beamGuessrResetBlocked' then filterActive=v else oldAdd(p,n,v) end end
+for _,preset in ipairs({{600,false},{300,true}}) do
+ ready=true;core.pending=nil;core.loadingFault=nil;stream.done=true;stream.queued=0
+ local before=resets
+ m.start(false,preset[1],2,'na',8,true,true,false,true,true,true,'start',true,false,'off',2,5,false,false,preset[2])
+ assert(resets==before+1 and not filterActive)
+ completeCore();advance(4);assert(latest.phase=="driving" and filterActive)
+ advance(2);assert(resets==before+1)
+ m.guess(position.lat,position.lon,latest.attempt);m.nextRound();assert(resets==before+2 and not filterActive)
+ completeCore();advance(4);assert(latest.phase=="driving" and filterActive);m.cancel()
+end
+print('Hard/Expert round reset and active recovery filter passed')

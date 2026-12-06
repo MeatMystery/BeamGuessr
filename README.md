@@ -4,7 +4,7 @@
 
 BeamGuessr is a GeoGuessr-inspired single-player game mode for [BeamNG.drive](https://www.beamng.com/) and [BeamNG.Earth](https://github.com/TecnaGamer/BeamNG.Earth). Explore real-world geography in a vehicle, look for clues, and place your guess on a map.
 
-The current version, **v0.2.29**, includes **31,016 road spawn locations** worldwide.
+The current version, **v0.2.39**, includes **31,016 road spawn locations** worldwide.
 
 ![Sunset exploration overlooking a city in BeamGuessr](docs/screenshots/sunset.webp)
 
@@ -17,7 +17,7 @@ The current version, **v0.2.29**, includes **31,016 road spawn locations** world
 **Internet connection:** Required for normal gameplay. BeamNG.Earth downloads elevation, imagery, roads and other geographic data on demand through its companion server. Cached areas may load without new downloads; connection speed, hardware and cache availability affect loading times.
 
 1. Install BeamNG.drive and follow the [BeamNG.Earth installation guide](https://github.com/TecnaGamer/BeamNG.Earth#install-and-play). Earth is required; keep its companion server running while playing.
-2. Download `beamguessr-0.2.29.zip` from [Releases](../../releases), rather than the source archive.
+2. Download `beamguessr-0.2.39.zip` from [Releases](../../releases), rather than the source archive.
 3. Close BeamNG.drive and place the ZIP in the active BeamNG user folder's `mods` directory. Do not extract it. Remove older BeamGuessr ZIPs when updating.
 4. Launch BeamNG.drive through the Earth launcher and ensure BeamGuessr is enabled in the mod manager.
 
@@ -25,12 +25,14 @@ The current version, **v0.2.29**, includes **31,016 road spawn locations** world
 
 1. From the main menu, select **More > BeamGuessr**.
 2. Choose a vehicle and configuration in the native Freeroam vehicle selector.
-3. In the unscored configuration lobby, select a region, difficulty and any Custom or Performance options. The default is United States / Normal.
+3. In the unscored configuration lobby, select a region, difficulty and any Custom or Performance options. The default is United States / Easy.
 4. Press **Start game**. The first mystery location loads; the round starts only when scenery and vehicle readiness checks pass (and after confirmation, if enabled).
 5. Explore and press **M** or **Make a guess** to open the map. Left-click to place your guess; right-click to add temporary reference pins.
 6. Select **Submit guess**, review the result and continue to the next round. After the game, review all locations and scores, replay with the same settings or share the game seed.
 
 ### Quick tips
+
+Expand Quick tips at the top of the configuration lobby to view gameplay guidance and GitHub support information. The section is collapsed by default.
 
 - **Choose your vehicle accordingly.** Standard games spawn you on roads, but surfaces and conditions vary: pavement, gravel, dirt, snow, ice, rain and more.
 - Look for road signs, language, driving side, road markings, terrain and vegetation. Buildings are procedurally generated, so architecture is a less reliable clue.
@@ -39,7 +41,7 @@ The current version, **v0.2.29**, includes **31,016 road spawn locations** world
 - Unless Custom is set to Current vehicle location, guess where you originally spawned, not where you have driven.
 - High background pre-caching is enabled by default. Reduce it or turn it off if gameplay suffers.
 
-The configuration lobby is not a scored round. The bottom HUD arrow expands or collapses the panel. Home is disabled during BeamGuessr sessions to prevent unintended navigation actions.
+Configuration remains available while lobby scenery streams; Start game becomes available when readiness checks pass. The configuration lobby is not a scored round. The bottom HUD arrow expands or collapses the panel. Home is disabled during BeamGuessr sessions to prevent unintended navigation actions.
 
 If the dedicated menu entry is unavailable, load BeamNG.Earth through Freeroam and select **BeamGuessr (Clean HUD)** in the HUD Apps layout selector.
 
@@ -97,8 +99,8 @@ Standard games have five rounds. Time and driving limits apply **per round**.
 | Difficulty | Time per round | Driving limit per round | Camera | Resets |
 | --- | ---: | ---: | --- | --- |
 | Practice | Unlimited | Unlimited | Freecam | Yes |
-| Easy | 25 min | 57 km / 35 mi | Freecam | Yes |
-| Normal (default) | 15 min | 34 km / 21 mi | Vehicle cameras | Yes |
+| Easy (default) | 25 min | 57 km / 35 mi | Freecam | Yes |
+| Normal | 15 min | 34 km / 21 mi | Vehicle cameras | Yes |
 | Hard | 10 min | 23 km / 14 mi | Vehicle cameras | No |
 | Expert | 5 min | 11 km / 7 mi | First person only | No |
 | Custom | Configurable | Configurable | Optional | Optional |
@@ -198,3 +200,7 @@ BeamGuessr is an independent community project. Its software is licensed under t
 The road catalog is separately licensed under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). BeamNG.Earth is MIT-licensed. Natural Earth boundaries are public domain, and the bundled subdivision linework is LGPL-3.0-or-later. Preserve applicable upstream notices and data attribution. BeamNG.drive remains proprietary.
 
 [Software license (AGPL-3.0-only)](LICENSE) · [Data license](DATA_LICENSE.md) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
+
+### Vehicle resets and HUD sizing
+
+Each round requests a fresh vehicle reset before loading the destination, including Hard and Expert. Manual recovery restrictions apply during active gameplay. If an existing saved HUD layout remains narrow, resize the BeamGuessr app to 640 px using the UI Apps editor or restore the default BeamGuessr layout.
