@@ -36,3 +36,5 @@ Future catalogs collected directly from OpenStreetMap are likewise subject to OD
 - Satellite and road tiles are provided by BeamNG.Earth at runtime; BeamGuessr does not distribute the tile cache or confer rights to redistribute it. See [Earth's data-source notices](https://github.com/TecnaGamer/BeamNG.Earth#data-sources-and-attribution), including provider-specific terms for EOX, Copernicus Sentinel data, USGS and other imagery. Some imagery has noncommercial restrictions.
 
 For software and integration notices, see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+- `mod/ui/modules/apps/BeamGuessr/borders.json`: modified subdivision linework derived from basemap-data 2.0.0 (Jeff Whitaker and Matplotlib developers), GSHHG 2.3.6 / GMT 5.x, LGPL-3.0-or-later. Upstream source: https://github.com/matplotlib/basemap and https://pypi.org/project/basemap-data/2.0.0/. The JSON is rounded to five decimal places and includes bounding boxes; the preferred editable form is JSON, reproducible with `tools/build_borders.py`. Full GPL and LGPL license texts are bundled under `beamguessr/licenses/`. The lines are incomplete and not an authoritative boundary representation.

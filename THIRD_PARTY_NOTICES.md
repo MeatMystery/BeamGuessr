@@ -40,7 +40,7 @@ Preserve the upstream MIT notice for any copied or adapted portions. The upstrea
 - Reference: [Vue main-menu registration](https://github.com/BeamMP/BeamMP/blob/development/ui/ui-vue/mods/BeamMP/index.js)
 - Relevant BeamGuessr file: `mod/ui/ui-vue/mods/beamGuessr/index.js`.
 
-BeamMP's menu integration served as a reference for the native `MainMenuButtons` event and route-registration approach. BeamGuessr uses its own launcher, diagnostics, and lifecycle logic. The exact upstream revision used during early development and the provenance of every individual adapted line have not been fully established. Preserve any applicable upstream notices, identify copied or modified portions and their original authors and revision, and satisfy the AGPL's corresponding-source obligations before distributing them. The proposed project software license is AGPL-3.0-only; see [LICENSE](LICENSE). The license choice alone does not establish compliance or ownership.
+BeamMP's menu integration served as a reference for the native `MainMenuButtons` event and route-registration approach. BeamGuessr uses its own launcher, diagnostics, and lifecycle logic. The exact upstream revision used during early development and the provenance of every individual adapted line have not been fully established. Preserve any applicable upstream notices, identify copied or modified portions and their original authors and revision, and satisfy the AGPL's corresponding-source obligations before distributing them. The project software license is AGPL-3.0-only; see [LICENSE](LICENSE). The license choice alone does not establish compliance or ownership.
 
 ## Runtime interfaces and optional development dependencies
 
@@ -65,4 +65,6 @@ These tools are either supplied by the host or installed separately; the source 
 
 ## Release review
 
-Before the first public release, confirm the copyright holder's software-license choice, resolve the menu-code provenance noted above, review the original named anchor inputs and verify all upstream notices. Ship the matching source, this notice and the geographic database notice with distributed builds. Keep separate data licenses intact. This file documents the known dependencies and references; it is not a completed legal audit.
+Before the first public release, resolve the menu-code provenance noted above, review the original named anchor inputs and verify all upstream notices. Ship the matching source, this notice and the geographic database notice with distributed builds. Keep separate data licenses intact. This file documents the known dependencies and references; it is not a completed legal audit.
+
+- Basemap-data 2.0.0 / GSHHG / GMT: LGPL-3.0-or-later subdivision linework; see DATA_LICENSE.md and bundled license texts.

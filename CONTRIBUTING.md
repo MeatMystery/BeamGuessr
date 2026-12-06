@@ -4,7 +4,7 @@ BeamGuessr welcomes reproducible bug reports, improvements to the game and contr
 
 ## Report a bug
 
-Open an issue with the BeamGuessr, BeamNG.drive and BeamNG.Earth versions, operating system, reproduction steps, expected and actual behavior. Include relevant screenshots, BeamGuessr Debug output, `beamng.log` entries tagged `BeamGuessrMenu`/`BeamGuessr`, and Earth server output where appropriate. Remove account details, local paths and other private information before posting. Earth-only bugs should be reported to the Earth project.
+[Open a bug report](../../issues/new?template=bug_report.yml) with the BeamGuessr, BeamNG.drive and BeamNG.Earth versions, operating system, reproduction steps, expected and actual behavior. Include relevant screenshots, BeamGuessr Debug output, `beamng.log` entries tagged `BeamGuessrMenu`/`BeamGuessr`, and Earth server output where appropriate. Remove account details, local paths and other private information before posting. Earth-only bugs should be reported to the Earth project.
 
 For loading problems, distinguish a long but active load from a terminal failure and report the last readiness stage. For incorrect spawns, provide the source feature ID and coordinates after the round, if available. Avoid revealing active-round coordinates in normal player-facing UI.
 
@@ -15,7 +15,7 @@ For loading problems, distinguish a long but active load from a terminal failure
 3. Use Python 3.11+ for tools, Node.js for JavaScript tests, and a Lua 5.4 shared library for the current Python-based Lua test harness.
 4. Make the smallest relevant change, add regression coverage, and update documentation or changelog as appropriate.
 
-The runtime template lives under `mod/`; `data/roads.csv` is the reviewed catalog. Do not hand-edit generated coordinate tables in a release ZIP. The current build tool is `tools/import_roads.py`; `tools/build_catalog.py` is a historical Earth-based builder and is not the preferred v0.1.22 packaging route.
+The runtime template lives under `mod/`; `data/roads.csv` is the reviewed catalog. Do not hand-edit generated coordinate tables in a release ZIP. The current build tool is `tools/import_roads.py`; `tools/build_catalog.py` is a historical Earth-based builder and is retained for reference.
 
 ```sh
 python3 tools/import_roads.py --output beamguessr-custom.zip
@@ -61,5 +61,5 @@ Describe the problem, change, tests run and any known limitations. Keep gameplay
 - Confirm the software licensing and provenance review documented in THIRD_PARTY_NOTICES.md is resolved.
 - Update version strings, README, changelog, and catalog source release notices as appropriate.
 - Build with the current importer, run offline tests, and perform a live smoke test.
-- Include LICENSE, THIRD_PARTY_NOTICES.md and DATA_LICENSE.md in the distributed ZIP, along with the matching machine-readable road catalog and provenance. The current importer includes the catalog and a notice but does not automatically add all root legal files; add them to the release package or update the packaging step before publication.
+- Include LICENSE, THIRD_PARTY_NOTICES.md and DATA_LICENSE.md in the distributed ZIP, along with the matching machine-readable road catalog and provenance. The importer packages these files automatically; verify their inclusion before publication.
 - Tag the exact corresponding source commit and attach the installable ZIP to GitHub Releases. Mark development releases as prereleases where appropriate.

@@ -2,105 +2,52 @@
 
 **Drive. Explore. Find your location.**
 
-BeamGuessr is a GeoGuessr-inspired single-player game mode for BeamNG.drive and BeamNG.Earth. Spawn somewhere in the real world, explore using a vehicle, and identify your location using the surrounding geography, roads, architecture, vegetation and signage.
+BeamGuessr is a GeoGuessr-inspired single-player game mode for [BeamNG.drive](https://www.beamng.com/) and [BeamNG.Earth](https://github.com/TecnaGamer/BeamNG.Earth). Explore real-world geography in a vehicle, look for clues, and place your guess on a map.
+
+The current version, **v0.2.26**, includes **31,016 road spawn locations** worldwide.
 
 ## Installation
 
-### 1. Install BeamNG.drive and BeamNG.Earth
+**Platform compatibility:** Tested on Windows 11. Linux is currently untested.
 
-You will need:
+**Internet connection:** Required for normal gameplay. BeamNG.Earth downloads elevation, imagery, roads and other geographic data on demand through its companion server. Cached areas may load without new downloads; connection speed, hardware and cache availability affect loading times.
 
-- An installed copy of [BeamNG.drive](https://store.steampowered.com/app/284160/BeamNGdrive/).
-- **BeamNG.Earth, which is required to play BeamGuessr.** BeamGuessr is an independent add-on, not a standalone world map. BeamNG.Earth provides the streamed world, geographic positioning and map imagery.
-- An internet connection and sufficient disk space for Earth's world-data cache.
+1. Install BeamNG.drive and follow the [BeamNG.Earth installation guide](https://github.com/TecnaGamer/BeamNG.Earth#install-and-play). Earth is required; keep its companion server running while playing.
+2. Download `beamguessr-0.2.26.zip` from [Releases](../../releases), rather than the source archive.
+3. Close BeamNG.drive and place the ZIP in the active BeamNG user folder's `mods` directory. Do not extract it. Remove older BeamGuessr ZIPs when updating.
+4. Launch BeamNG.drive through the Earth launcher and ensure BeamGuessr is enabled in the mod manager.
 
-If you are starting from scratch, install BeamNG.drive and launch it at least once. Then follow the BeamNG.Earth project's own setup instructions:
+## Quick start and information
 
-- [BeamNG.Earth project and installation instructions](https://github.com/TecnaGamer/BeamNG.Earth#install-and-play)
-- [BeamNG.Earth downloads](https://github.com/TecnaGamer/BeamNG.Earth/releases)
+1. From the main menu, select **More > BeamGuessr**.
+2. Choose a vehicle and configuration in the native Freeroam vehicle selector.
+3. In the unscored configuration lobby, select a region, difficulty and any Custom or Performance options. The default is United States / Normal.
+4. Press **Start game**. The first mystery location loads; the round starts only when scenery and vehicle readiness checks pass (and after confirmation, if enabled).
+5. Explore and press **M** or **Make a guess** to open the map. Left-click to place your guess; right-click to add temporary reference pins.
+6. Select **Submit guess**, review the result and continue to the next round. After the game, review all locations and scores, replay with the same settings or share the game seed.
 
-Download the appropriate Earth player launcher for your operating system. Run it with Steam open and follow its setup process. The packaged Earth launcher installs its game component, starts the companion world server and launches BeamNG.drive. Keep the companion server running while playing.
+### Quick tips
 
-Before continuing, verify that you can enter **Freeroam > BeamNG.Earth** and load a location normally. Refer to the Earth project for its current game-version requirements and platform-specific instructions.
+- **Choose your vehicle accordingly.** Standard games spawn you on roads, but surfaces and conditions vary: pavement, gravel, dirt, snow, ice, rain and more.
+- Look for road signs, language, driving side, road markings, terrain and vegetation. Buildings are procedurally generated, so architecture is a less reliable clue.
+- Press **M** to open the guessing map; right-click to place temporary reference pins.
+- Loading never consumes round time. At the driving limit, the vehicle locks but the timer continues.
+- Unless Custom is set to Current vehicle location, guess where you originally spawned, not where you have driven.
+- High background pre-caching is enabled by default. Reduce it or turn it off if gameplay suffers.
 
-### 2. Install BeamGuessr
+The configuration lobby is not a scored round. The bottom HUD arrow expands or collapses the panel. Home is disabled during BeamGuessr sessions to prevent unintended navigation actions.
 
-1. Download the installable `beamguessr-<version>.zip` from this repository's [Releases](../../releases) page. Do not download the automatically generated GitHub source archives or the BeamGuessr source package for normal gameplay.
-2. Close BeamNG.drive.
-3. Locate your active BeamNG user folder. If you are unsure where it is, use the game's launcher to open the user folder through its management tools.
-4. Place the downloaded BeamGuessr ZIP in the user folder's `mods` directory. Create the directory if necessary. **Do not extract the ZIP.**
-5. Remove any older BeamGuessr ZIPs from the same directory before installing an update. Keep BeamNG.Earth installed.
-6. Start BeamNG.drive through the BeamNG.Earth launcher again. Ensure BeamGuessr is enabled in the game's mod manager.
+If the dedicated menu entry is unavailable, load BeamNG.Earth through Freeroam and select **BeamGuessr (Clean HUD)** in the HUD Apps layout selector.
 
-A typical installation looks like this (the actual user-folder location depends on your BeamNG configuration):
+## Known issues
 
-```text
-BeamNG user folder/
-└── mods/
-    ├── beamguessr-0.1.22.zip
-    └── ...other installed mods
-```
+### Long loading times
 
-No additional Python installation, road collection utility, external map API key or development tools are needed specifically for playing BeamGuessr. Follow Earth's separate requirements for its own installation.
-
-### 3. Launch and play
-
-1. From the BeamNG main menu, select **More > BeamGuessr**.
-2. Wait for Earth to initialize. The launcher loads the Earth level and applies the dedicated BeamGuessr HUD.
-3. Choose a geographic region, then a difficulty. Normal is the default; select Custom to change individual settings.
-4. Select **Start game**. Your first mystery location will load behind a splash screen.
-5. Once the round begins, drive around and look for geographic clues.
-6. Select **Make a guess**, navigate the guessing map, and left-click to place your guess pin. Right-click to place temporary reference pins when enabled.
-7. Select **Submit guess** to see your actual location, distance error and points. Continue with **Next round** until the game is complete.
-
-If the dedicated menu entry is unavailable, load BeamNG.Earth through Freeroam, then select **BeamGuessr (Clean HUD)** from the HUD Apps layout selector. Alternatively, add the BeamGuessr UI app manually; remove navigation and any other apps that expose your location if you use a custom layout.
-
-## Known Issues
-
-### Long world-loading times
-
-Locations can take two minutes or longer to load, depending on your internet connection, PC specifications and the complexity of the surrounding terrain. Previously uncached locations may take considerably longer.
-
-- Round timers do not begin until the world is ready.
-- There is no automatic loading timeout. Failed locations are automatically replaced without consuming a round.
-- If loading appears permanently stalled, check the BeamNG.Earth companion-server console or restart Earth.
-
-### Slow UI initialization and incorrect HUD layout
-
-UI apps may take longer than expected to initialize, and the dedicated BeamGuessr HUD layout may not apply correctly by default.
-
-For the time being, manually creating and saving a HUD layout is recommended:
-
-- **Upper left:** BeamGuessr
-- **Bottom left:** Vehicle Damage
-- **Bottom right:** Tachometer, Engine Start/Stop and Turbo Gauge
-
-Remove any navigation, minimap, coordinate and location indicator apps, as these may reveal your location during gameplay.
-
-## About BeamGuessr
-
-Rather than navigating a sequence of street-level photographs, players explore a streamed, drivable representation of Earth using BeamNG's vehicle simulation. Each round starts at a mystery location, and the challenge is to identify it by interpreting the environment around you.
-
-The current release, **v0.1.22**, includes a catalog of **31,016 fixed road spawn coordinates** distributed across six geographic regions. It is a single-player experience; BeamMP is not required.
-
-## Features
-
-- Randomized road-based starts using a precompiled global spawn catalog.
-- Worldwide, continental and selected country-specific games.
-- Four standard difficulties and a configurable Custom mode.
-- Time and cumulative driving-distance limits, with optional freecam.
-- Distance-based scoring and individual round results.
-- Satellite and road-map guessing layers with temporary reference markers.
-- A dedicated main-menu launcher, clean HUD and location-concealing loading splash.
-- Automatic recovery from detected location-loading failures.
-- Optional in-game debug console for troubleshooting.
-- Experimental unrestricted worldwide spawning in Custom mode.
+Most locations load in under three minutes, but some may take longer depending on internet speed, hardware, terrain complexity and existing cached data. **Please be patient.** BeamNG.Earth downloads and generates scenery on demand. The round timer remains stopped throughout loading, and the vehicle stays locked until the round is ready. A slow load does not necessarily indicate a problem.
 
 ## Geographic regions
 
-Choose a region before selecting a difficulty. The five primary options are Worldwide, United States, North America, Europe and United Kingdom. Expand **More** to access South America, Africa, Asia and Oceania.
-
-Europe refers to the geographic region rather than membership in the European Union. The United States and United Kingdom use approximate country-boundary classifications; continental pools use the collector's assigned regions.
+Choose United States, Worldwide, North America, Europe or United Kingdom. Expand **More** for South America, Africa, Asia and Oceania.
 
 | Region | Road spawn points |
 | --- | ---: |
@@ -114,220 +61,112 @@ Europe refers to the geographic region rather than membership in the European Un
 | United States | 3,803 |
 | United Kingdom | 612 |
 
-Country totals are subsets of the worldwide catalog, not additional locations. The catalog is a curated collection rather than an exhaustive or uniformly distributed sample of every road on Earth. Europe and North America receive somewhat greater representation.
+Country counts are subsets of the worldwide catalog. Geographic classification is approximate, and sampling is not uniform across regions.
 
 ## Difficulty settings
 
-All standard modes consist of five rounds, use road-based spawns, and score the guess against the original starting location.
+Standard games have five rounds. Time and driving limits apply **per round**.
 
-| Difficulty | Time per round | Driving limit per round | Freecam | Maximum timed game length* |
-| --- | ---: | ---: | --- | ---: |
-| Beginner | Unlimited | Unlimited | Allowed | Unlimited |
-| Easy | 10 minutes | 17 km | Disabled | 50 minutes |
-| Normal (default) | 5 minutes | 8 km | Disabled | 25 minutes |
-| Hard | 2 minutes | 3 km | Disabled | 10 minutes |
-| Custom | Configurable | Configurable | Optional | Varies |
+| Difficulty | Time per round | Driving limit per round | Camera | Resets |
+| --- | ---: | ---: | --- | --- |
+| Practice | Unlimited | Unlimited | Freecam | Yes |
+| Easy | 25 min | 57 km / 35 mi | Freecam | Yes |
+| Normal (default) | 15 min | 34 km / 21 mi | Vehicle cameras | Yes |
+| Hard | 10 min | 23 km / 14 mi | Vehicle cameras | No |
+| Expert | 5 min | 11 km / 7 mi | First person only | No |
+| Custom | Configurable | Configurable | Optional | Optional |
 
-\*Excludes loading, results screens and time between rounds. A round may end earlier when the driving limit is reached or a guess is submitted.
-
-The standard driving-distance caps are approximated using an average speed of 100 km/h, rounded to whole kilometers. They measure cumulative geographic travel rather than a radius from the starting point. Reaching either limit submits the current guess automatically. If no scoring pin has been placed, the round awards zero points.
-
-Difficulty changes the amount of exploration available, not the scoring formula. Beginner is useful for casual exploration and learning geographic clues without a timer.
+Driving limits approximate sustained travel at 85 mph (136.8 km/h). They measure cumulative distance, not a radius or speed restriction. Reaching the limit locks the vehicle and disables recovery for the remainder of the round; the timer and guessing map remain available. Distances follow BeamNG's global metric/imperial preference and are rounded for display.
 
 ### Custom mode
 
-Custom exposes the individual game settings while standard modes display a summary of their preset values.
+Choose 1, 3, 5 or 10 rounds; 2, 5, 10, 15, 20 or 25 minutes per round or unlimited time; and a driving limit from the available presets (1–500 km or unlimited). Custom also controls camera restrictions, vehicle resets, guess target, map labels, temporary pins, starting map layer, loading splash, round skips and road-only spawning.
 
-| Setting | Options |
-| --- | --- |
-| Round count | 1, 3, 5 or 10 |
-| Time per round | 2, 5 or 10 minutes; unlimited |
-| Driving distance | Unlimited or 1, 2, 3, 5, 8, 10, 15, 17, 25, 50, 100, 250 or 500 km |
-| Guess target | Starting location or current vehicle location |
-| Freecam | Allowed or restricted to vehicle cameras |
-| Country labels | Enable or disable the locally drawn country labels |
-| Temporary map pins | Enable or disable reference markers |
-| Initial map layer | Satellite imagery or roads |
-| Loading splash | Hide or show scenery while loading |
-| Round skips | Enable or disable voluntary skips |
-| Spawn restriction | Cataloged road locations or experimental unrestricted global coordinates |
+With road-only spawning disabled, experimental unrestricted games sample worldwide coordinates, including oceans and steep terrain, and ignore the region filter. These games may spawn in undrivable locations.
 
-In **starting-location** mode, identify where you originally spawned, regardless of where you have driven. In **current-location** mode, identify where the vehicle is at the moment of submission. If the position is temporarily unavailable, the most recent valid vehicle position may be used.
-
-Disabling locally drawn country labels does not necessarily remove labels already embedded in the road-map tiles.
-
-> **Experimental unrestricted spawning:** Disabling the road restriction samples coordinates across the entire globe, including oceans and polar regions. It ignores the selected regional filter and can spawn the vehicle underwater, on steep terrain or in otherwise undrivable places. This option is intended for experimentation, not balanced competitive play.
-
-## Guessing map and controls
-
-The guessing map uses Earth's companion server and local tile cache. It is separate from Earth's normal navigation map and does not reveal the vehicle's actual coordinates before a round is scored.
+## Guessing map
 
 | Control | Action |
 | --- | --- |
+| M | Open or close the guessing map |
 | Left-click | Place or replace the scoring pin |
-| Right-click | Place a temporary reference pin, if enabled |
-| Click and drag | Pan the map |
-| Mouse wheel or + / - | Zoom in or out |
-| Satellite / Roads | Switch map layers |
+| Right-click | Place a temporary reference pin |
+| Click and drag | Pan |
+| Mouse wheel or + / − | Zoom |
 | Clear guess | Remove the scoring pin |
-| Undo temp / Clear temps | Remove reference pins without altering the guess |
-| Submit guess | End the round and score the selected pin |
+| Undo temp / Clear temps | Remove reference pins |
+| Submit guess | Score the round |
 
-The satellite layer is the default. Both map layers retain available lower-resolution imagery while loading sharper tiles. If imagery is unavailable, local geographic boundaries provide an automatic fallback.
+Select **Satellite**, **Roads** or **Borders** as the base map. Independent Borders and Roads & labels overlays are enabled by default. The Borders base works offline with Roads & labels disabled. Subdivision boundaries have incomplete worldwide coverage and are approximate. Switching layers preserves the viewport and pins.
 
-Switching layers preserves your map view and pins. The selected layer persists between rounds in a game.
+Orange pins are guesses, blue pins are temporary references, and green pins mark actual locations after scoring. Orange dashed lines show guess errors on the results maps.
 
-- **Orange:** scoring pin; only this pin can be submitted.
-- **Blue:** temporary reference pins; up to 30 per round when enabled, never counted toward the score.
-- **Green:** actual scoring location, shown after the round ends.
+The clean HUD excludes geographic status and navigation apps, and normal Earth map access is restricted during rounds. These are casual gameplay restrictions, not tamper-proof anti-cheat measures.
 
-### Location concealment and HUD
+## Scoring and results
 
-The dedicated **BeamGuessr (Clean HUD)** contains five apps:
-
-| Position | App |
-| --- | --- |
-| Upper left | BeamGuessr |
-| Lower left | Vehicle damage |
-| Lower right | Tachometer, engine start/stop controls and forced-induction gauge |
-
-Earth's location status, coordinate displays, navigation apps and other unnecessary overlays are excluded. Earth map entry points and the stock big-map entry points are guarded during loading and active rounds; access is restored when leaving the round. Restricted freecam attempts return the player to a vehicle camera.
-
-These are gameplay restrictions for casual single-player use, not a tamper-proof anti-cheat system.
-
-## Scoring and round results
-
-A perfect guess is worth **5,000 points**. A standard five-round game has a maximum score of **25,000 points**. Custom games scale the maximum by the chosen number of rounds.
-
-The distance between the scoring pin and the target is calculated using the great-circle distance over Earth's surface (the haversine formula). Points decay exponentially with distance:
-
-```text
-points = round(5000 × exp(-distance_km / 2000))
-```
+Each round is worth up to 5,000 points (25,000 for five rounds). The score is based on great-circle distance from the guess to the target, normally the original spawn. Difficulty, elapsed time and distance driven do not directly affect points.
 
 | Distance error | Points |
 | ---: | ---: |
-| 0 km | 5,000 |
-| 100 km | 4,756 |
-| 500 km | 3,894 |
-| 1,000 km | 3,033 |
-| 2,000 km | 1,839 |
-| 5,000 km | 410 |
-| 10,000 km | 34 |
+| Within 1 km | 5,000 |
+| 100 km | 4,620 |
+| 500 km | 3,285 |
+| 1,000 km | 2,021 |
+| 1,600 km | 1,000 |
+| 2,000 km | 563 |
+| 3,000 km | 63 |
+| 4,000 km and beyond | 0 |
 
-Time, driving distance and difficulty do not directly affect the score. Round results display the actual location, submitted guess, distance error and earned points.
+Between 1 and 4,000 km, points follow a smooth power-decay curve. Outside the perfect-score radius, points are capped at 4,999.
 
-### Skipping and failed locations
+![Score versus distance error: 5,000 points within 1 km, 1,000 at 1,600 km and zero at 4,000 km.](docs/scoring.svg)
 
-A voluntary **Skip round (0 pts)** consumes the round, discards the guess pin, and awards no points. Skipping the final round ends the game. Skips can be disabled in Custom mode.
+Final results show the total score, each round's points and distance error, and round and total gameplay time (excluding loading, start confirmation and between-round results). Select a point to inspect it or teleport there after scoring is complete. Use **Play again** for fresh locations with the same settings, **Copy current coords**, **Copy game seed**, or **Configure new game**.
 
-A detected loading failure is different: the game tries another location in the selected region without changing the round number, score or time allowance. Failed catalog points are excluded for the rest of the game. Up to three automatic replacements are attempted before manual retry or cancellation is offered. A failed load does not count as a skipped round.
+A voluntary skip consumes a round and awards zero points. A detected random location-loading failure instead triggers a replacement without consuming a round. Seeded failures retry the same location to preserve replay consistency.
 
-## How the world and road catalog work
+## Performance options
 
-BeamGuessr does not generate Earth's world itself. BeamNG.Earth handles terrain, roads, imagery, buildings and geographic positioning through its companion server. BeamGuessr adds the game rules, spawn selection, interface and scoring.
+Next-round pre-caching starts only after the lobby or current round is playable and active scenery has settled. High is the default, with a 2 km radius and five-second delay.
 
-### Static road coordinates
+| Mode | Behavior |
+| --- | --- |
+| Off | No background caching |
+| Medium | Download data for the next location |
+| High | Download data and prebuild supported scenery |
 
-The current catalog is based on the [Overture Maps Transportation dataset](https://docs.overturemaps.org/guides/transportation/), release `2026-11-18.0`.
+Choose a 1, 2, 3 or 5 km radius and a 0, 5, 15 or 30 second delay. Earth prioritizes live scenery; speed improvements depend on hardware, connection and cache state. Starting a round does not require pre-caching to finish.
 
-The separate BeamGuessr Road Collector uses geographic anchors as search centers, retrieves nearby mapped road geometry, and samples road centerlines. Its collection process filters known unsuitable road types and features, including pedestrian paths, bridges, tunnels and restricted roads. It records each coordinate alongside the road feature ID, source release and source segment geometry.
+**Confirm round start** optionally waits for the Begin round button after scenery is ready. The timer stays stopped during loading and confirmation.
 
-The expanded catalog was validated against its recorded road segments and deduplicated before packaging. This resulted in 31,016 points across 6,944 collection anchors. Source geometry checks do not guarantee a drivable surface or exact placement in every version of Earth's generated world.
+## Save and load seeds
 
-At runtime:
+**Save seed** in the configuration lobby generates a shareable code containing the game settings and ordered locations. **Load seed** applies an existing code. Random locations are the default; saving alone does not activate a seed. Changing game settings clears the loaded seed.
 
-1. Build and shuffle a pool of fixed coordinates matching the selected region.
-2. Choose a coordinate and request a single teleport to that point.
-3. Hold the vehicle while Earth loads the surrounding area.
-4. Check world readiness, terrain streaming, nearby collision and spawn stability.
-5. Release the vehicle and start the round timer once the readiness conditions are satisfied.
+**Copy game seed** at the end exports the actual ordered spawn destinations played, including successful replacements. BG3 codes are compact, catalog-order-independent and checksummed; BG1 and BG2 imports remain supported. A typical five-round seed is 77 characters. Road seeds require matching coordinates in the installed catalog. Seeds do not store vehicles, progress, scores or cached terrain, and are not encrypted.
 
-There is no random offset applied to road coordinates, no per-round online road query and no runtime search for a nearby road. Only a detected loading failure triggers replacement-location recovery. Earth still downloads and generates the surrounding world, which is why static coordinates do not eliminate world-loading delays.
+## Road catalog and world generation
 
-## Troubleshooting and bug reports
+BeamNG.Earth supplies the streamed world. BeamGuessr selects fixed road coordinates, manages the game rules and handles scoring. The catalog uses [Overture Maps Transportation](https://docs.overturemaps.org/guides/transportation/) release `2026-11-18.0`, with coordinates sampled from road geometry and validated against recorded segments. Road geometry cannot guarantee that every generated surface will be drivable.
 
-Add the optional **BeamGuessr Debug** app from the HUD Apps editor if you need additional diagnostic information. It reports game state, teleport events, readiness checks, map integration and error messages. Its copy-log control allows you to include the output in a bug report.
+The [Road Collector](tools/road-collector/README.md) collects additional road locations. See [CONTRIBUTING.md](CONTRIBUTING.md) for building, testing and importing catalogs.
 
-When opening an issue, include the BeamGuessr, BeamNG.Earth and BeamNG.drive versions, your operating system, the steps to reproduce the problem and relevant logs or screenshots. For launcher failures, include `beamng.log` (particularly entries tagged `BeamGuessrMenu`). For world-generation failures, include the corresponding Earth companion-server messages if available. Review logs for personal information before publishing them.
+## Troubleshooting and feedback
 
-For issues specifically involving Earth's installation, world server or terrain generation outside BeamGuessr, refer to the [BeamNG.Earth project](https://github.com/TecnaGamer/BeamNG.Earth).
+[Report a bug](../../issues/new?template=bug_report.yml) or [browse existing issues](../../issues). GitHub reports are public. For bug reports, include BeamGuessr, BeamNG.drive and Earth versions, reproduction steps and relevant screenshots or logs. The optional **BeamGuessr Debug** HUD app provides diagnostic output. Review logs for personal information before posting. Report Earth-only installation or world-generation problems to the [Earth project](https://github.com/TecnaGamer/BeamNG.Earth).
 
-## Development
-
-The project is implemented using BeamNG's GE Lua extensions, HTML/CSS and JavaScript UI apps, a Vue main-menu integration and a Python catalog importer.
-
-```text
-mod/       BeamGuessr runtime, UI apps, menu integration and HUD layout
-data/      Road catalog and geographic anchor data
-tools/     Catalog validation and packaging utilities
-tests/     Offline Lua, JavaScript and Python regression tests
-```
-
-### Importing an updated road catalog
-
-The [Road Collector](tools/road-collector/README.md) is a separate development utility; it is not required to play. Use its full cumulative CSV export when building an updated mod. Importing replaces the existing catalog rather than appending to it.
-
-From the repository root, run (Windows PowerShell):
-
-```powershell
-py tools/import_roads.py --csv "C:\path\to\beamguessr_roads.csv" --deduplicate --output beamguessr-custom.zip
-```
-
-On systems using the `python3` command, substitute it for `py`. The importer uses the Python standard library, validates coordinates against the recorded segment geometry, optionally removes duplicate points and feature IDs, assigns approximate country tags, and produces an installable ZIP. It requires at least 500 points spanning all six regions. No network requests are made during import.
-
-To build from the catalog bundled in this repository:
-
-```sh
-python3 tools/import_roads.py --output beamguessr-custom.zip
-```
-
-Install the generated ZIP just like a release build. Do not install the source archive alongside it.
-
-### Testing
-
-The repository includes offline regression tests for scoring, region filtering, spawn selection, loading and recovery, map controls, menu registration and HUD structure. Run the following from the repository root after building the mod:
-
-```sh
-python3 tests/run.py
-node tests/ui-test.js
-node tests/menu-test.js
-node tests/launch-view-test.js
-python3 tests/catalog-test.py
-python3 tests/hud-test.py beamguessr-custom.zip
-```
-
-The Lua test runner requires the Lua 5.4 shared library; the JavaScript tests require Node.js. The included package-level Lua test runner currently expects the packaged extension at `/tmp/beamguessr_packaged.lua`:
-
-```sh
-unzip -p beamguessr-custom.zip lua/ge/extensions/beamGuessr.lua > /tmp/beamguessr_packaged.lua
-python3 tests/run-package.py
-```
-
-These tests simulate game interfaces and validate packaged assets. They are not a substitute for testing the mod in BeamNG.drive with a running Earth server. The expanded v0.1.22 catalog has passed offline validation, but compatibility across Earth and BeamNG releases is not guaranteed.
-
-## Project status
-
-BeamGuessr is under active development. The current focus is reliable single-player gameplay, geographic diversity, loading behavior, and a clean in-game experience. Suggestions, reproducible bug reports and contributions are welcome through the repository's issue tracker and pull requests.
-
-## Credits and data attribution
+## Credits and licenses
 
 - [BeamNG.drive](https://www.beamng.com/) — vehicle simulation and modding platform.
-- [BeamNG.Earth](https://github.com/TecnaGamer/BeamNG.Earth), by TecnaGamer and contributors — streamed world generation, geographic positioning, and map-tile infrastructure.
-- [GeoGuessr](https://www.geoguessr.com/) — inspiration for the geographic guessing format.
-- [BeamMP](https://github.com/BeamMP/BeamMP) — reference for native main-menu integration.
-- [Overture Maps Foundation](https://overturemaps.org/attribution/) and [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) — transportation geometry used in the spawn catalog.
-- [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) — public-domain geographic boundaries used for country classification and offline mapping.
+- [BeamNG.Earth](https://github.com/TecnaGamer/BeamNG.Earth) — streamed world and map infrastructure.
+- [GeoGuessr](https://www.geoguessr.com/) — inspiration for the game format.
+- [BeamMP](https://github.com/BeamMP/BeamMP) — reference for main-menu integration.
+- [Overture Maps Foundation](https://overturemaps.org/attribution/) and [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) — road data.
+- [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) and GMT/basemap-data — geographic boundaries.
 
-The Overture-derived road catalog is subject to the [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Source data and provenance are included with the release; preserve the accompanying road catalog and notices when redistributing it. Online imagery and other world data are provided through Earth and remain subject to their respective providers' terms. Database licensing is separate from software licensing.
+BeamGuessr is an independent community project. Its software is licensed under the **GNU Affero General Public License v3.0 only (AGPL-3.0-only)**. You may use, modify and redistribute it under that license; distributed covered modifications must retain notices and provide corresponding source as required by the license. Modified versions supporting remote network interaction must offer corresponding source to those users as required by section 13. Matching release source is available alongside the mod in [Releases](../../releases).
 
-BeamGuessr is an independent community project and is not an official product of BeamNG, BeamNG.Earth or GeoGuessr. Names and trademarks belong to their respective owners.
+The road catalog is separately licensed under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). BeamNG.Earth is MIT-licensed; BeamMP menu integration is referenced under AGPLv3. Natural Earth boundaries are public domain, and the bundled subdivision linework is LGPL-3.0-or-later. Preserve applicable upstream notices and data attribution. BeamNG.drive remains proprietary.
 
-## License and project documentation
-
-- [Software license](LICENSE): proposed GNU AGPL v3.0 (AGPL-3.0-only), subject to maintainer approval before the first public release.
-- [Geographic data license](DATA_LICENSE.md): ODbL 1.0 for the road database, with separate upstream data notices.
-- [Third-party notices](THIRD_PARTY_NOTICES.md): upstream credits, licenses and outstanding provenance review.
-- [Changelog](CHANGELOG.md): development history.
-- [Contributing](CONTRIBUTING.md): development, reporting and release workflow.
-- [Road Collector](tools/road-collector/README.md): standalone data collection utility.
+[Software license (AGPL-3.0-only)](LICENSE) · [Data license](DATA_LICENSE.md) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
