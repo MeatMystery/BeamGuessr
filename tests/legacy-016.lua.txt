@@ -1,0 +1,124 @@
+local position={lat=0,lon=0}; local ready=true; local destination; local latest,debugData; local refuse=false; local immediate=false
+beamngEarth_api={version=function()return 1,8 end,earthVersion=function()return 'mock' end,connected=function()return true end,ready=function()return ready end,inWorld=function()return true end,pose=function()position.speed=position.speed or 0;return position end,gpsClear=function()end,teleport=function(a,b) if refuse then return false,'mock refusal' end; destination={lat=a,lon=b}; if immediate then position=destination else ready=false end;return true end}
+beamngEarth_core={statusbar={enabled=true}}
+guihooks={trigger=function(name,data) if name=='BeamGuessrState' then latest=data elseif name=='BeamGuessrDebug' then debugData=data end end}
+local lockCommands={};local vehicle={queueLuaCommand=function(self,cmd)lockCommands[#lockCommands+1]=cmd end,getPosition=function()return {} end}
+be={getPlayerVehicle=function()return vehicle end}
+local roadDist=0; map={findClosestRoad=function()return 'a','b',roadDist end}
+local stream={done=true,queued=0,groups=0,transitions=0,underLevel=-2,exactLevel=-2,underOld=false}
+beamngEarth_farfield={stats=function()return stream end}
+local m=dofile('mod/lua/ge/extensions/beamGuessr.lua')
+local function advance(n) for i=1,n do m.onUpdate(.5) end end
+assert(m.score(0)==5000);assert(m.score(1000)<5000);assert(math.abs(m.distanceKm(0,0,0,1)-111.195)<.01);assert(math.abs(m.distanceKm(0,179,0,-179)-222.39)<.01)
+m.start(true);assert(latest.phase=='loading');m.onBeamNGEarthTeleported(position);advance(3);assert(latest.phase=='driving' and latest.actualLat==nil and latest.results[1]==nil);assert(not beamngEarth_core.statusbar.enabled)
+-- Regression: delayed completion after the round is marked driving.
+m.onBeamNGEarthTeleported(position);assert(latest.phase=='driving');m.onBeamNGEarthWorldReady(position);assert(latest.phase=='driving');m.onBeamNGEarthTeleported();assert(latest.phase=='driving')
+position={lat=0,lon=.001};m.onUpdate(.6);assert(latest.driven>0);m.guess(0,0);assert(latest.phase=='result' and latest.total==5000 and latest.results[1].actualLon==0);assert(beamngEarth_core.statusbar.enabled)
+for i=2,5 do m.nextRound();assert(latest.phase=='loading');advance(2);assert(latest.phase=='loading');position=destination;ready=true;advance(2);m.onBeamNGEarthTeleported(position);m.onBeamNGEarthWorldReady(position);advance(2);assert(latest.phase=='loading');advance(1);assert(latest.phase=='driving');m.onBeamNGEarthTeleported(position);assert(latest.phase=='driving');m.guess(position.lat,position.lon);assert(latest.total==i*5000) end
+assert(latest.phase=='finished');m.cancel();assert(latest.phase=='idle');m.start(true);advance(3);position={lat=0,lon=0};m.onBeamNGEarthTeleported(position);assert(latest.phase=='error' and beamngEarth_core.statusbar.enabled);m.retry(true);advance(3);assert(latest.phase=='driving');m.skip();m.onUpdate(181);assert(latest.phase=='error');ready=true;m.cancel()
+-- Fallback when Earth never emits a completion hook and ready never goes false.
+immediate=true;m.start(false);advance(2);assert(latest.phase=='loading');advance(1);assert(latest.phase=='driving');m.onBeamNGEarthTeleported(position);assert(latest.phase=='driving');m.cancel()
+refuse=true;m.start(false);assert(latest.phase=='error');m.debugState();assert(debugData.version=='0.1.7' and debugData.apiVersion=='1.8' and #debugData.lines>0);assert(table.concat(debugData.lines,'\n'):find('Ignored late/duplicate',1,true));m.clearDebug();assert(#debugData.lines==1);m.cancel();print('All BeamGuessr 0.1.7 Lua tests passed')
+-- Configuration, timeouts, pin persistence, and restricted movement.
+refuse=false; ready=true; immediate=true; position={lat=0,lon=0}
+m.start(true); assert(latest.config.seconds==300 and latest.rounds==5 and latest.config.region=='world');advance(3);assert(latest.remaining==300);m.cancel()
+for _,seconds in ipairs({120,300,600}) do
+  m.start(true,seconds,1,'world',0,true,true);advance(3);assert(latest.phase=='driving' and latest.remaining==seconds)
+  local token=latest.attempt;m.setPin(0,0,token);m.setPin(45,45,token-1)
+  m.onUpdate(seconds-.5);assert(latest.phase=='driving' and latest.remaining==.5)
+  m.onUpdate(.5);assert(latest.phase=='finished' and latest.total==5000 and latest.results[1].reason=='timeout' and latest.results[1].elapsed==seconds)
+  m.onUpdate(100);assert(#latest.results==1);m.cancel()
+end
+m.start(true,120,3,'world',0,true,false);advance(3);local token=latest.attempt;m.skip();assert(latest.phase=='driving' and latest.attempt==token)
+m.onUpdate(120);assert(latest.phase=='result' and latest.results[1].noGuess and latest.results[1].km==nil and latest.total==0)
+m.nextRound();advance(3);assert(latest.round==2 and latest.remaining==120);m.setPin(position.lat,position.lon,token);m.onUpdate(120);assert(latest.results[2].noGuess);m.cancel()
+m.start(true,0,1,'world',0,false,true);advance(3);m.onUpdate(3600);assert(latest.phase=='driving' and latest.remaining==nil and latest.config.labels==false);m.guess(position.lat,position.lon);assert(latest.total==5000);m.cancel()
+-- Camera restriction and cumulative distance caps.
+local free=false;local switches=0
+commands={isFreeCamera=function()return free end,setGameCamera=function()free=false;switches=switches+1 end}
+position={lat=0,lon=0};m.start(true,0,1,'world',0,true,true,true);advance(3);free=true;advance(1);assert(free and switches==0);m.cancel();free=false
+m.start(true,300,1,'world',100,true,true,false);advance(3);free=true;advance(1);assert(not free and switches==1 and latest.phase=='driving');m.cancel()
+free=true;m.start(true,120,1,'world',50,true,true,false);advance(1);assert(not free and latest.phase=='loading');advance(3);assert(latest.phase=='driving');m.cancel()
+for _,limit in ipairs({2,3,5,8,10,17,50,100,250}) do
+ position={lat=0,lon=0};m.start(true,0,1,'world',limit);advance(3);m.setPin(0,0,latest.attempt)
+ -- 0.1 deg steps, alternating directions, prove path length not radial distance.
+ local n=math.ceil(limit/11.1195)
+ for i=1,n do position={lat=0,lon=(i%2)*.1};advance(1) end
+ assert(latest.phase=='finished' and latest.results[1].reason=='movement' and latest.total==5000 and latest.results[1].driven>=limit);m.cancel()
+end
+position={lat=0,lon=0};m.start(true,120,1,'world',0);advance(3);local t=latest.attempt;m.setPin(0,0,t);m.clearPin(t-1);m.onUpdate(.5);assert(latest.pin~=nil);m.clearPin(t);m.onUpdate(120);assert(latest.results[1].noGuess);m.cancel()
+-- 10-round Oceania game uses distinct regional anchors.
+m.start(false,0,10,'oc',0,true,false);assert(latest.poolSize==110);local seen={};local prev
+for i=1,10 do
+  advance(3);assert(latest.phase=='driving' and latest.round==i)
+  local key=position.lat..','..position.lon;assert(key~=prev);assert(not seen[key]);seen[key]=true;prev=key
+  m.guess(position.lat,position.lon,latest.attempt);assert(latest.total==i*5000);if i<10 then m.nextRound() end
+end
+assert(latest.phase=='finished');m.cancel()
+m.start(true,999,999,'invalid','invalid');assert(latest.config.seconds==300 and latest.config.rounds==5 and latest.config.region=='world' and latest.config.rangeKm==0 and latest.config.freecam==false);m.cancel()
+print('All BeamGuessr 0.1.7 configuration and timer tests passed')
+
+-- Real readiness gates, not elapsed time. Hold until queues drain and near terrain is exact.
+position={lat=0,lon=0,speed=0};stream.done=false;stream.queued=4;m.start(true,300,1,'world',0);advance(40);assert(latest.phase=='loading' and latest.elapsed==0 and latest.vehicleLocked);stream.done=true;stream.queued=0;stream.underLevel=-1;advance(20);assert(latest.phase=='loading');stream.underLevel=-2;position.speed=2;advance(20);assert(latest.phase=='loading');position.speed=0;advance(2);assert(latest.phase=='loading');stream.queued=1;advance(1);assert(latest.settling==0);stream.queued=0;advance(3);assert(latest.phase=='driving' and latest.remaining==300 and not latest.vehicleLocked);assert(lockCommands[#lockCommands]:find('setFreeze%(0%)'));m.cancel()
+-- Local ray fallback if internal stream status is absent, and block if local collision missing.
+beamngEarth_farfield=nil;position={lat=0,lon=0,x=0,y=0,z=0};vec3=function(x,y,z)return {x=x,y=y,z=z} end;local hit=400;castRayStatic=function()return hit end;m.start(true,300,1,'world',0);advance(20);assert(latest.phase=='loading');hit=150;advance(3);assert(latest.phase=='driving');m.cancel();beamngEarth_farfield={stats=function()return stream end};castRayStatic=nil
+-- Road retry and unrestricted terrain.
+roadDist=100;m.start(false,300,1,'world',0,true,true,false,true,true,true);advance(3);assert(latest.phase=='loading' and latest.roadRetries==1);roadDist=0;advance(3);assert(latest.phase=='driving');m.cancel();roadDist=100;m.start(false,300,1,'world',0,true,true,false,true,true,false);advance(3);assert(latest.phase=='driving' and latest.config.roadOnly==false);m.cancel();assert(lockCommands[#lockCommands]:find('setFreeze%(0%)'));roadDist=0
+-- Cancellation during loading releases the lock.
+stream.done=false;m.start(false);advance(2);assert(latest.vehicleLocked);m.cancel();assert(not latest.vehicleLocked and lockCommands[#lockCommands]:find('setFreeze%(0%)'));stream.done=true
+print('Asset readiness, lock cleanup, road retry and unrestricted terrain tests passed')
+
+-- Current position uses fresh vehicle pose at the instant of submission, even before next UI tick.
+local function startTarget(t,seconds,range)
+  position={lat=0,lon=0};ready=true;immediate=true
+  m.start(true,seconds or 300,1,'world',range or 0,true,true,true,true,true,false,t)
+  advance(3);assert(latest.phase=='driving');assert(latest.config.guessTarget==(t=='current' and 'current' or 'start'))
+  assert(latest.actualLat==nil and latest.actualLon==nil and #latest.results==0)
+end
+startTarget('current');position={lat=0,lon=1};m.guess(0,1,latest.attempt)
+assert(latest.total==5000 and latest.results[1].actualLon==1 and latest.results[1].actualSample=='live');m.cancel()
+startTarget('start');position={lat=0,lon=1};m.guess(0,1,latest.attempt)
+assert(latest.total<5000 and latest.results[1].actualLon==0 and latest.results[1].actualSample=='start');m.cancel()
+startTarget('current',120);m.setPin(0,2,latest.attempt);position={lat=0,lon=2};m.onUpdate(120)
+assert(latest.total==5000 and latest.results[1].reason=='timeout' and latest.results[1].actualLon==2);m.cancel()
+startTarget('current',0,50);m.setPin(0,.5,latest.attempt);position={lat=0,lon=.5};advance(1)
+assert(latest.total==5000 and latest.results[1].reason=='movement');m.cancel()
+startTarget('current');position={lat=0,lon=.1};advance(1);position={lat=5,lon=5,camera=true};m.guess(0,.1,latest.attempt)
+assert(latest.total==5000 and latest.results[1].actualSample=='lastKnown');m.cancel()
+startTarget('current');position={lat=0,lon=.2};advance(1);position={lat=5,lon=5};beamngEarth_api.rebasing=function()return true end;m.guess(0,.2,latest.attempt)
+assert(latest.total==5000 and latest.results[1].actualSample=='lastKnown');beamngEarth_api.rebasing=nil;m.cancel()
+startTarget('invalid');m.cancel()
+local counts={world=760,na=110,sa=105,eu=125,af=130,as=180,oc=110}
+for region,n in pairs(counts) do
+  m.start(false,0,1,region,0,true,true,false,true,true,true);assert(latest.poolSize==n and latest.regionCounts[region]==n);advance(3);assert(latest.phase=='driving');m.cancel()
+end
+print('Scoring target, live/last vehicle samples, region counts and coordinate concealment tests passed')
+
+-- Global equal-area sampler ignores the region and never uses the anchor deck.
+local sum,sumsq,west=0,0,0
+math.randomseed(12345)
+for i=1,600 do
+  m.start(false,0,1,'oc',0,true,true,false,true,true,false)
+  assert(latest.config.region=='world' and not latest.config.roadOnly)
+  assert(math.abs(destination.lat)<=90 and math.abs(destination.lon)<=180)
+  local u=math.sin(math.rad(destination.lat));sum=sum+u;sumsq=sumsq+u*u;if destination.lon<0 then west=west+1 end
+  m.cancel()
+end
+assert(math.abs(sum/600)<.08 and math.abs(sumsq/600-1/3)<.06 and math.abs(west/600-.5)<.08)
+assert(not m.mapTiles({}).available)
+local sent
+beamngEarth_settings={mapTiles=function(t)sent=t;return {'map/1/0/1','labels/1/0/1'} end}
+local r=m.mapTiles({{1,0,1,'map'},{1,0,1,'labels'},{1,2,1,'map'},{1,0,1,'sat'},{19,0,0,'map'},{0,0,0,'../foo'}})
+assert(r.available and #r.ready==2 and #sent==2)
+assert(m.debugState().tileStatus=='Earth tile bridge active')
+print('Equal-area global sampler, tighter caps and validated native tile bridge passed')
+
+-- Preset limits: verify the timed configurations accept the rounded 100 km/h caps.
+for _,preset in ipairs({{600,17},{300,8},{120,3}}) do
+ position={lat=0,lon=0};m.start(true,preset[1],1,'world',preset[2]);advance(3)
+ assert(latest.config.rangeKm==preset[2] and latest.remaining==preset[1]);m.setPin(0,0,latest.attempt)
+ -- Stay below the cap, then cross it, well before timeout.
+ position={lat=0,lon=(preset[2]-.1)/111.195};advance(1);assert(latest.phase=='driving')
+ position={lat=0,lon=(preset[2]+.1)/111.195};advance(1);assert(latest.phase=='finished' and latest.results[1].reason=='movement' and latest.total==5000);m.cancel()
+end
+print('Timed preset driving cap regression tests passed')

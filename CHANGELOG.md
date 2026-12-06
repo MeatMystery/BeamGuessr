@@ -1,0 +1,281 @@
+# Changelog
+
+Development milestones, newest first. Early builds were private prototypes; entries describe implemented changes rather than claiming every build was publicly released or tested in-game.
+
+## v0.2.29
+
+- Compact side-by-side project buttons; native browser requests without clipboard fallback.
+- Add media gallery, reference test hardware and vehicle stabilization known issue.
+
+## v0.2.28
+
+- Simplify HUD tooltips.
+- Add gameplay screenshots and prominent loading-time guidance.
+- Move standalone collection utilities to BeamGuessr-Tools; retain mod build scripts.
+
+## v0.2.27
+
+- Gate configuration on Earth and vehicle readiness; show a lobby loading panel.
+- Add GitHub issue and report links with selectable URL and clipboard fallback.
+- Centralize current known issues in GitHub Issues.
+
+## v0.2.26
+
+- Prioritize geographic and road clues over procedurally generated architecture in Quick tips.
+- Streamline player documentation, add Quick start tips, and refresh the known loading-time issue.
+- Consolidate developer instructions in CONTRIBUTING.md; retain data and licensing notices.
+
+## v0.2.25
+
+- Consolidate vehicle selection advice into Quick tips and explicitly include icy roads.
+
+## v0.2.24
+
+- Copy game seed from final results: exports the actual completed game configuration and ordered requested spawn coordinates, including successful replacement destinations. Saves the code locally for easy replay; no coordinates exposed before completion.
+- Configuration lobby includes quick gameplay tips and an external GitHub README link.
+
+## v0.2.23
+
+- Separate base-map controls from two visually distinct overlay switches, both enabled by default for new games.
+- Reuse Earth’s transparent roads-and-labels tiles over Satellite, Roads and Borders; keep borders above imagery and pins above all layers. Borders remains fully offline with Roads & labels disabled.
+
+## v0.2.22
+
+- Introduce short BG3 bit-packed, URL-safe seed codes with checksum and catalog-order-independent coordinates; retain BG1/BG2 import.
+- Show per-round gameplay duration in round results, final history and selected map-point details, plus total gameplay duration excluding loading and result screens.
+- Clarify per-round difficulty limits, configuration lobby status, road/surface/weather vehicle guidance and End game action; refine spacing and wrapping.
+
+## v0.2.21
+
+- Combine distance driven and driving allowance into one compact, unit-aware HUD row; show Unlimited for uncapped games.
+
+## v0.2.20
+
+- Set timed preset driving allowances to an 85 mph equivalent, rounded to 0.1 km (57 / 34.2 / 22.8 / 11.4 km); Easy is 25 minutes.
+- Follow BeamNG’s global length-unit preference in gameplay HUD, configuration, cache radius and result distances. Round gameplay distance displays to whole units and show the driving allowance in preset cards, loading and active round info. Preserve older seed limits and internal kilometer scoring.
+
+## v0.2.19
+
+- Render custom hover and keyboard-focus tooltips outside the scrolling HUD to avoid native tooltip suppression and clipping.
+- Simplify final actions: remove complete minimize, retain the collapse arrow, and rename Game settings to Configure new game.
+
+## v0.2.18
+
+- Add offline Borders layer and independent country/subdivision overlay for Satellite and Roads; use Natural Earth and bundled GMT/Basemap subdivision lines (limited coverage).
+- Export compact BG2 seeds using positional fields and boolean flags; continue importing BG1 with exact coordinates and unchanged settings.
+- Set Easy/Normal to 15 minutes and 25 km, Hard to 10 minutes and 17 km, Expert to 5 minutes and 8 km. Keep Practice and camera/reset restrictions unchanged.
+- Explicitly show that loading consumes zero round time; use orange dashed guess-to-actual connections.
+
+## v0.2.17
+
+- Final results: prominent total score, round history and all actual/guess map markers; select and visit scored points, copy current vehicle coordinates, replay with the same settings and fresh locations, or fully minimize to a restore button.
+- Size the HUD background to its contents while retaining the full available layout height and 520 px width. Keep maps at a responsive bounded height.
+- Resolve the paused-velocity readiness deadlock by resuming physics when local terrain is ready, then verify collision and stability with physics running. Restart the settling window without re-pausing on readiness regressions.
+- Expert uses the vehicle driver-seat camera only; block stock camera-switch actions and enforce the native camera name. Custom has an optional first-person setting; older seed configurations remain importable.
+
+## v0.2.16
+
+- Route the native map action (M) to the guessing panel during scored rounds, including reopening a collapsed HUD. Block stock Home/save Home actions during the welcome lobby and scored game; restore on cancellation or mission exit.
+- Add a bottom-edge collapse/expand arrow while retaining the compact driving HUD and full-height settings/map panel.
+- Fix road, satellite, provisional satellite and label image paths: use Earth's mapTilePath result instead of assuming its old maptiles cache directory. Retain legacy fallback and retries.
+- Own a native physics pause request during round loading; release it once ready (or after manual confirmation), then hold the screen and vehicle lock for two seconds of unpaused settling before starting the timer. Recheck readiness; release our pause on cancel/error/unload. Native welcome launch is unchanged.
+
+## v0.2.15
+
+- Extend the BeamGuessr settings and map app to the available HUD height, retaining the 520 px width and compact driving view. Migrate saved placement through the native app version.
+- Slightly increase panel transparency (92% background opacity). Keep controls and text opaque.
+- Default to High background caching (data + supported world prebuild), 2 km radius and five-second delay. Reset defaults restores these settings.
+- Preserve the v0.2.14 native launch path, reported working on BeamNG 0.40.6.
+
+## v0.2.14
+
+- Initialize the installed Freeroam configurator with getConfiguration and setSpawnPoint, then open its verified menu.freeroamLevels.vehicles wizard route directly.
+- Intercept the native startFreeroamByName entry point as well as startFreeroam, preserving the stock vehicle/configuration and enabling the Yosemite startup override before level loading.
+- Keep a stock-main-menu fallback for incompatible versions. No stock game files are bundled or changed.
+
+## v0.2.13
+
+- Disable guessed native Freeroam child routes after a live missing-setLevel error. Arm the Yosemite lobby and return to the stock main menu instead; the stock Freeroam button initializes its own wizard. Direct vehicle-step entry remains pending verification against installed game files.
+
+## v0.2.12
+
+- Restore unthrottled v0.1.x tile polling; retry stalled or failed image decoding with cache-busting URLs. Track provisional satellite tiles and report pending tile diagnostics. Live imagery verification pending.
+
+## v0.2.11
+
+- Simplify seed controls to Save seed and Load seed dialogs; saving does not activate a seed and random games remain the default.
+
+## v0.2.10
+
+- Add lobby seed export/import: save the full game configuration and ordered exact round coordinates as a shareable BG1 code, with a local last-saved slot.
+- Preserve the prepared first location when possible and pre-cache the next seeded coordinate; seeded load failures retry the same location.
+- Validate seed schema, configuration and road coordinates against the installed catalog.
+
+## v0.2.9
+
+- Replace exponential scoring with smooth power decay to zero at 4,000 km; retain 5,000 points within 1 km and exactly 1,000 at 1,600 km.
+
+## v0.2.8
+
+- Recalibrate exponential scoring to 1,000 points at 1,600 km, retaining full credit within 1 km and zero beyond 4,000 km.
+- Driving caps now lock the vehicle rather than ending the round. The timer and guess controls remain active; normal resets/recovery are blocked until the round ends.
+- Show a driving-limit notification; freecam movement is not counted as vehicle travel.
+
+## v0.2.7
+
+- Award zero points for guesses more than 4,000 km away. Retain the 1 km perfect-score radius and existing 500 km decay scale.
+
+## v0.2.6
+
+- Rename Beginner to Practice; add Expert (2 minutes, 3 km).
+- Easy: 20 minutes, 33 km, freecam and resets. Normal: 10 minutes, 17 km, vehicle cameras and resets. Hard: 5 minutes, 8 km, vehicle cameras, no resets. Expert also disables resets.
+- Custom supports 20 minutes and 33 km; default region and performance settings unchanged.
+- Increase active-round HUD padding, spacing and timer bar thickness. Display reset restrictions on preset cards.
+- Award 5,000 points within 1 km; outside that radius use a steeper 500 km exponential decay, capped at 4,999. Scoring remains distance-only.
+
+## v0.2.5
+
+- Return to native Freeroam vehicle/configuration selection; discover stock routes at runtime and fall back to the normal Freeroam menu when needed.
+- Fixed unscored Yosemite Valley welcome area, with native vehicle retained and clean BeamGuessr HUD applied automatically.
+- Move region, difficulty, Custom and Performance setup to the in-world HUD.
+- Reserve and optionally pre-cache round one while the welcome area is playable; changing region or road/random mode replaces the reservation. Reuse the reserved coordinate when starting.
+- Keep subsequent round caching, full timer, readiness checks, manual confirmation and detailed scored-round loading screens.
+- Native route discovery, startup-place override and live Earth caching remain experimental.
+
+## v0.2.4
+
+- Attempt direct native vehicle selection using the installed stock selector action; no Freeroam map wizard. Include a searchable installed-vehicle fallback.
+- Compact performance help icon, hover descriptions, and more spacing in setup controls.
+- Detailed initial loading screen with elapsed time, live readiness metrics, and cancellation.
+- Native selector invocation and live UI transitions remain experimental.
+
+## v0.2.3
+
+- Native Freeroam vehicle selection before game configuration (experimental handoff).
+- Button-based performance settings; Medium data-only cache defaults to 2 km and 5 seconds.
+- Explicit Play navigation and HUD acknowledgement before first-round countdown; HUD rebuilds no longer cancel rounds.
+- New clean layout with empty bottom-left corner.
+- Optional manual confirmation after each round is fully ready; timer and vehicle remain held until Begin round.
+
+## v0.2.2
+
+- Optional next-round background data caching / world prebuilding with configurable radius and start delay; current scenery takes priority.
+- Separate Performance options and help in both launchers; optional reduced map request rate.
+- Hard disables vehicle reset/recovery inputs; Custom can toggle resets.
+- Temporary cache jobs cleaned up without clearing downloaded data. Live integration pending.
+
+## v0.2.1
+
+- Centered opaque pre-launch configuration, installed vehicle/config selection, default United States region, and experimental direct startup coordinate via Earth’s virtual saved-place lookup. Falls back to a single redirect only if Earth loads a different location.
+
+## Unreleased
+
+- Added repository documentation, contributor guidance, proposed software license and data/third-party notices.
+- Included the separate Road Collector source and documentation.
+
+## v0.1.22
+
+- 31,016 fixed coordinates from the expanded Overture export; duplicate feature IDs removed, country tags assigned, regional counts cached, and Lua coordinate tables emitted in batches of 1,000.
+
+## v0.1.21
+
+- Automatic recovery from terminal location-loading failures and rejected teleports; up to three replacement attempts in the same region without consuming a round.
+
+## v0.1.20
+
+- Voluntary skips now consume a round, discard the selected guess and award zero points; final-round skips finish the game.
+
+## v0.1.19
+
+- Removed the per-round loading deadline, added a slow-load notice after three minutes and extended initial Earth launch timeout to 15 minutes.
+
+## v0.1.18
+
+- Clean five-app HUD: BeamGuessr, damage, tachometer, engine start/stop and turbo gauge. Removed location-revealing apps and obsolete HUD guidance.
+
+## v0.1.17
+
+- Expanded round loading splash with five readiness checks, elapsed time and available terrain-streaming metrics.
+
+## v0.1.16
+
+- Event-based Lua launch bridge, full-screen launch overlay, staged progress bars and retry/acknowledgement handling.
+
+## v0.1.15
+
+- Removed World and Offline map buttons; retained automatic offline fallback and Satellite/Roads controls.
+
+## v0.1.14
+
+- Switchable satellite and road layers, ocean-blue satellite background and cached imagery while zooming; pins and zoom retained on switching.
+
+## v0.1.13
+
+- Simplified region selection; removed country dropdown and visible location counts; moved More/Less below region buttons.
+
+## v0.1.12
+
+- Added native menu initialization diagnostics and simplified route registration to address startup failures.
+
+## v0.1.11
+
+- Replaced menu DOM injection with native route and MainMenuButtons registration for the More menu.
+
+## v0.1.10
+
+- Blocked Earth and stock map access during rounds; introduced satellite tiles, white loading background and direct click-to-place guess/temporary pins.
+
+## v0.1.9
+
+- Added region selector independent of difficulty, approximate country tags, initial dedicated launcher and HUD layout.
+
+## v0.1.8
+
+- First full static-road build with 1,500 road-geometry-backed coordinates; one teleport per ordinary round, no runtime road search.
+
+## v0.1.7
+
+- Static-road catalog pipeline and optional loading splash. Preview initially lacked a verified global catalog; later test sample contained 18 road-data-derived points.
+
+## v0.1.6
+
+- Restored preset driving limits based on approximately 100 km/h: Easy 17 km, Normal 8 km, Hard 3 km; Beginner unlimited.
+
+## v0.1.5
+
+- Expanded candidate anchors to 760; added current-location scoring, experimental uniform globe spawning and native raster map tiles. Removed preset driving caps at this stage.
+
+## v0.1.4
+
+- Added separate Custom mode, read-only preset summaries, asset-based readiness and vehicle locking; removed Use current spawn and introduced road proximity checks/retries.
+
+## v0.1.3
+
+- Added Beginner/Easy/Normal/Hard presets, 2/5/10 minute and unlimited timers, freecam control, cumulative driving limits and temporary reference pins. Introduced an experimental detailed online map.
+
+## v0.1.2
+
+- Added timed rounds, configurable round counts, region and movement options, labels, skips and automatic guess submission at timeout.
+
+## v0.1.1
+
+- Added BeamGuessr Debug UI app, teleport-event diagnostics and a stabilization fix for late completion events.
+
+## v0.1.0
+
+- Initial single-player prototype: five rounds, 88 approximate anchors, offline guess map, geographic distance-based scoring and an optional current-spawn mode.
+
+## Road Collector (separate utility)
+
+### v1.2
+
+- Expanded to 10,000 anchors, up to 100 km sampled search radius, and up to 20 points per anchor.
+- Added dispersed search windows, spatial deduplication, checkpoint migration and crash recovery.
+
+### v1.1
+
+- Added automatic Overture release detection, improved failure handling and resumable collection.
+
+### v1.0
+
+- Initial Windows-friendly collector with Overture and OSM modes, source geometry capture and incremental exports.
