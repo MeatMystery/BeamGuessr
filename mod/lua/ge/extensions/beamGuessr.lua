@@ -1,4 +1,4 @@
--- BeamGuessr 0.2.26 | Independent single-player BeamNG.Earth add-on.
+-- BeamGuessr 0.2.29 | Independent single-player BeamNG.Earth add-on.
 local M = {}
 local SLOW_LOAD_NOTICE = 180
 local MAX_REPLACEMENTS, RETRY_DELAY = 3, 3
@@ -243,13 +243,19 @@ local function lengthUnits()
   end
   return "metric"
 end
+local function lobbyReady(a)
+  if not a or probe(a,"inWorld")~=true or probe(a,"ready")~=true or not playerVehicle() then return false end
+  local gs=rawget(_G,"core_gamestate")
+  if probe(gs,"loading")==true then return false end
+  return true
+end
 local function publish()
   local a=api()
   local totalElapsed=0; for _,r in ipairs(results) do totalElapsed=totalElapsed+(r.elapsed or 0) end
   local payload={units=lengthUnits(),phase=phase,round=round,total=total,totalElapsed=totalElapsed,rounds=config.rounds,results=results,config=config,attempt=attempt,pin=pin,
     remaining=config.seconds>0 and math.max(0,config.seconds-elapsed) or nil,
     driven=driven,drivingLimitReached=drivingLimitReached,elapsed=elapsed,error=errorText,available=a~=nil,ready=probe(a,'ready') or false,
-    poolSize=poolCount(),regionCounts=regionCounts,countries=countryOptions,loading=wait,replacements=retries,slowLoading=phase=='loading' and not awaitingBegin and wait>=SLOW_LOAD_NOTICE,settling=settle,settleRequired=REQUIRED_SAMPLES,loadChecks=loadChecks,vehicleLocked=heldVehicle~=nil,startupGate=startupGate,awaitingBegin=awaitingBegin,cacheStatus=cacheStatus,lobby=lobbyActive,version="0.2.26"}
+    poolSize=poolCount(),regionCounts=regionCounts,countries=countryOptions,loading=wait,replacements=retries,slowLoading=phase=='loading' and not awaitingBegin and wait>=SLOW_LOAD_NOTICE,settling=settle,settleRequired=REQUIRED_SAMPLES,loadChecks=loadChecks,vehicleLocked=heldVehicle~=nil,startupGate=startupGate,awaitingBegin=awaitingBegin,cacheStatus=cacheStatus,lobby=lobbyActive,lobbyReady=lobbyReady(a),version="0.2.29"}
   -- Never send current or spawn coordinates to the UI until the round is scored.
   if guihooks then guihooks.trigger('BeamGuessrState',payload) end
   return payload
@@ -407,7 +413,7 @@ local function reset()
   settle,observedBusy,completionSeen,lastReady,lastProgress,arrival=0,false,false,nil,0,nil
 end
 reset()
-trace('INFO','BeamGuessr 0.2.26 loaded')
+trace('INFO','BeamGuessr 0.2.29 loaded')
 local function fail(msg)
   releaseLoadPause();warmupAt=nil;physicsReleased=false
   drivingLimitReached=false
@@ -604,9 +610,13 @@ function M.copyCompletedSeed(code,token)
   if guihooks then guihooks.trigger('BeamGuessrResultAction',{message=ok and 'Game seed copied to clipboard.' or 'Clipboard unavailable. Select and copy the seed below.'}) end
   return ok
 end
-function M.openGuide()
-  if type(openWebBrowser)=='function' then return pcall(openWebBrowser,'https://github.com/MeatMystery/BeamGuessr#readme') end
-  return false
+local projectLinks={guide='https://github.com/MeatMystery/BeamGuessr#readme',issues='https://github.com/MeatMystery/BeamGuessr/issues',report='https://github.com/MeatMystery/BeamGuessr/issues/new/choose'}
+function M.openGuide(kind)
+  local url=projectLinks[kind or 'guide'];if not url then return false end
+  local ok=false
+  if type(openWebBrowser)=='function' then local called,result=pcall(openWebBrowser,url);ok=called and result~=false end
+  if guihooks then guihooks.trigger('BeamGuessrProjectAction',{message=ok and '' or 'Unable to open external browser.'}) end
+  return ok
 end
 function M.loadSeed(seed)
   if phase~='idle' then return seedReply(nil,'Seeds can only be loaded before starting.') end
@@ -895,7 +905,7 @@ function M.mapTiles(tiles)
 end
 function M.debugState()
   local a=api(); local major,minor=probe(a,'version')
-  local data={catalogCount=#pool,mapGuardCount=#mapGuards,tileStatus=tileStatus,cacheStatus=cacheStatus,drivingLimitReached=drivingLimitReached,version='0.2.26',earthVersion=probe(a,'earthVersion') or 'unknown',apiVersion=major and (tostring(major)..'.'..tostring(minor or '?')) or 'unavailable',phase=phase,round=round,config=config,elapsed=elapsed,remaining=config.seconds>0 and math.max(0,config.seconds-elapsed) or nil,pinSet=pin~=nil,ready=probe(a,'ready') or false,connected=probe(a,'connected'),inWorld=probe(a,'inWorld') or false,wait=wait,slowLoading=phase=='loading' and not awaitingBegin and wait>=SLOW_LOAD_NOTICE,replacements=retries,stable=settle,loadChecks=loadChecks,vehicleLocked=heldVehicle~=nil,busySeen=observedBusy,completionSeen=completionSeen,sequence=debugSequence,lines=debugLines}
+  local data={catalogCount=#pool,mapGuardCount=#mapGuards,tileStatus=tileStatus,cacheStatus=cacheStatus,drivingLimitReached=drivingLimitReached,version='0.2.29',earthVersion=probe(a,'earthVersion') or 'unknown',apiVersion=major and (tostring(major)..'.'..tostring(minor or '?')) or 'unavailable',phase=phase,round=round,config=config,elapsed=elapsed,remaining=config.seconds>0 and math.max(0,config.seconds-elapsed) or nil,pinSet=pin~=nil,ready=probe(a,'ready') or false,connected=probe(a,'connected'),inWorld=probe(a,'inWorld') or false,wait=wait,slowLoading=phase=='loading' and not awaitingBegin and wait>=SLOW_LOAD_NOTICE,replacements=retries,stable=settle,loadChecks=loadChecks,vehicleLocked=heldVehicle~=nil,busySeen=observedBusy,completionSeen=completionSeen,sequence=debugSequence,lines=debugLines}
   if guihooks then guihooks.trigger('BeamGuessrDebug',data) end
   return data
 end

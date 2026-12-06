@@ -32,7 +32,6 @@ Future catalogs collected directly from OpenStreetMap are likewise subject to OD
 ## Other geographic data
 
 - `mod/ui/modules/apps/BeamGuessr/map.json`: offline boundaries derived from [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/), whose geographic data is public domain. Made with Natural Earth.
-- `tools/road-collector/anchors.csv`: original approximate search centers and generated land samples based on Natural Earth country polygons. These are search centers, not a verified road database. Preserve their source fields. `data/anchors.csv` and `data/anchors-new.txt` are historical development inputs; their original named-coordinate provenance is not fully documented and should be reviewed before redistribution.
 - Satellite and road tiles are provided by BeamNG.Earth at runtime; BeamGuessr does not distribute the tile cache or confer rights to redistribute it. See [Earth's data-source notices](https://github.com/TecnaGamer/BeamNG.Earth#data-sources-and-attribution), including provider-specific terms for EOX, Copernicus Sentinel data, USGS and other imagery. Some imagery has noncommercial restrictions.
 
 For software and integration notices, see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

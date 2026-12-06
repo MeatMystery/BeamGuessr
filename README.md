@@ -4,7 +4,11 @@
 
 BeamGuessr is a GeoGuessr-inspired single-player game mode for [BeamNG.drive](https://www.beamng.com/) and [BeamNG.Earth](https://github.com/TecnaGamer/BeamNG.Earth). Explore real-world geography in a vehicle, look for clues, and place your guess on a map.
 
-The current version, **v0.2.26**, includes **31,016 road spawn locations** worldwide.
+The current version, **v0.2.29**, includes **31,016 road spawn locations** worldwide.
+
+![Sunset exploration overlooking a city in BeamGuessr](docs/screenshots/sunset.webp)
+
+[Download the latest release](https://github.com/MeatMystery/BeamGuessr/releases/latest) · [Report a bug](https://github.com/MeatMystery/BeamGuessr/issues/new/choose)
 
 ## Installation
 
@@ -13,7 +17,7 @@ The current version, **v0.2.26**, includes **31,016 road spawn locations** world
 **Internet connection:** Required for normal gameplay. BeamNG.Earth downloads elevation, imagery, roads and other geographic data on demand through its companion server. Cached areas may load without new downloads; connection speed, hardware and cache availability affect loading times.
 
 1. Install BeamNG.drive and follow the [BeamNG.Earth installation guide](https://github.com/TecnaGamer/BeamNG.Earth#install-and-play). Earth is required; keep its companion server running while playing.
-2. Download `beamguessr-0.2.26.zip` from [Releases](../../releases), rather than the source archive.
+2. Download `beamguessr-0.2.29.zip` from [Releases](../../releases), rather than the source archive.
 3. Close BeamNG.drive and place the ZIP in the active BeamNG user folder's `mods` directory. Do not extract it. Remove older BeamGuessr ZIPs when updating.
 4. Launch BeamNG.drive through the Earth launcher and ensure BeamGuessr is enabled in the mod manager.
 
@@ -39,11 +43,34 @@ The configuration lobby is not a scored round. The bottom HUD arrow expands or c
 
 If the dedicated menu entry is unavailable, load BeamNG.Earth through Freeroam and select **BeamGuessr (Clean HUD)** in the HUD Apps layout selector.
 
+## Reference test system
+
+| Component | Specification |
+| --- | --- |
+| OS | Windows 11 |
+| CPU | Intel Core i5-14400 series (exact variant unconfirmed) |
+| GPU | NVIDIA GeForce RTX 3080 Ti (12 GB VRAM) |
+| System memory | 32 GB RAM |
+
+This is a reference test environment, not a minimum or recommended specification.
+
 ## Known issues
 
-### Long loading times
+**Long location loads:** Uncached locations can take several minutes to become playable while BeamNG.Earth downloads data, builds terrain and completes spawn readiness checks. Long loads have been observed even on the reference test system above. Loading times vary with connection speed, hardware and cached scenery. The round timer remains stopped throughout loading.
 
-Most locations load in under three minutes, but some may take longer depending on internet speed, hardware, terrain complexity and existing cached data. **Please be patient.** BeamNG.Earth downloads and generates scenery on demand. The round timer remains stopped throughout loading, and the vehicle stays locked until the round is ready. A slow load does not necessarily indicate a problem.
+**Vehicle stabilization hang:** Round loading may occasionally stall at “Waiting for vehicle to stop.” Under investigation.
+
+![Round loading screen with scenery and spawn readiness checks](docs/screenshots/loading.webp)
+
+For other known issues, workarounds and status updates, see [GitHub Issues](https://github.com/MeatMystery/BeamGuessr/issues). [Report a bug](https://github.com/MeatMystery/BeamGuessr/issues/new/choose) if it is not already listed.
+
+## Media
+
+![Exploring a mountain road](docs/screenshots/exploration.webp)
+
+![Satellite guessing map with road and boundary overlays](docs/screenshots/guessing.webp)
+
+![Round results showing score, distance error and gameplay time](docs/screenshots/results.webp)
 
 ## Geographic regions
 
@@ -150,7 +177,9 @@ Choose a 1, 2, 3 or 5 km radius and a 0, 5, 15 or 30 second delay. Earth priorit
 
 BeamNG.Earth supplies the streamed world. BeamGuessr selects fixed road coordinates, manages the game rules and handles scoring. The catalog uses [Overture Maps Transportation](https://docs.overturemaps.org/guides/transportation/) release `2026-11-18.0`, with coordinates sampled from road geometry and validated against recorded segments. Road geometry cannot guarantee that every generated surface will be drivable.
 
-The [Road Collector](tools/road-collector/README.md) collects additional road locations. See [CONTRIBUTING.md](CONTRIBUTING.md) for building, testing and importing catalogs.
+## Development utilities
+
+The experimental anchor-generation and road-collection utilities are maintained separately in [BeamGuessr-Tools](https://github.com/MeatMystery/BeamGuessr-Tools). They are not required to play. See [CONTRIBUTING.md](CONTRIBUTING.md) for mod builds, tests and catalog imports.
 
 ## Troubleshooting and feedback
 
@@ -161,12 +190,11 @@ The [Road Collector](tools/road-collector/README.md) collects additional road lo
 - [BeamNG.drive](https://www.beamng.com/) — vehicle simulation and modding platform.
 - [BeamNG.Earth](https://github.com/TecnaGamer/BeamNG.Earth) — streamed world and map infrastructure.
 - [GeoGuessr](https://www.geoguessr.com/) — inspiration for the game format.
-- [BeamMP](https://github.com/BeamMP/BeamMP) — reference for main-menu integration.
 - [Overture Maps Foundation](https://overturemaps.org/attribution/) and [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) — road data.
 - [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) and GMT/basemap-data — geographic boundaries.
 
 BeamGuessr is an independent community project. Its software is licensed under the **GNU Affero General Public License v3.0 only (AGPL-3.0-only)**. You may use, modify and redistribute it under that license; distributed covered modifications must retain notices and provide corresponding source as required by the license. Modified versions supporting remote network interaction must offer corresponding source to those users as required by section 13. Matching release source is available alongside the mod in [Releases](../../releases).
 
-The road catalog is separately licensed under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). BeamNG.Earth is MIT-licensed; BeamMP menu integration is referenced under AGPLv3. Natural Earth boundaries are public domain, and the bundled subdivision linework is LGPL-3.0-or-later. Preserve applicable upstream notices and data attribution. BeamNG.drive remains proprietary.
+The road catalog is separately licensed under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). BeamNG.Earth is MIT-licensed. Natural Earth boundaries are public domain, and the bundled subdivision linework is LGPL-3.0-or-later. Preserve applicable upstream notices and data attribution. BeamNG.drive remains proprietary.
 
 [Software license (AGPL-3.0-only)](LICENSE) · [Data license](DATA_LICENSE.md) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)

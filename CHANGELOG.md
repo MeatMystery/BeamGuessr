@@ -2,6 +2,23 @@
 
 Development milestones, newest first. Early builds were private prototypes; entries describe implemented changes rather than claiming every build was publicly released or tested in-game.
 
+## v0.2.29
+
+- Compact side-by-side project buttons; native browser requests without clipboard fallback.
+- Add media gallery, reference test hardware and vehicle stabilization known issue.
+
+## v0.2.28
+
+- Simplify HUD tooltips.
+- Add gameplay screenshots and prominent loading-time guidance.
+- Move standalone collection utilities to BeamGuessr-Tools; retain mod build scripts.
+
+## v0.2.27
+
+- Gate configuration on Earth and vehicle readiness; show a lobby loading panel.
+- Add GitHub issue and report links with selectable URL and clipboard fallback.
+- Centralize current known issues in GitHub Issues.
+
 ## v0.2.26
 
 - Prioritize geographic and road clues over procedurally generated architecture in Quick tips.

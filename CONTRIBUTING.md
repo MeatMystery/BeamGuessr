@@ -34,11 +34,7 @@ unzip -p beamguessr-custom.zip lua/ge/extensions/beamGuessr.lua > /tmp/beamguess
 python3 tests/run-package.py
 ```
 
-On Windows use `py` in place of `python3` as appropriate; the shared-library and `/tmp` based test harnesses may require WSL or Linux. Offline mocks do not establish live compatibility. Run the collector's separate tests from `tools/road-collector`:
-
-```sh
-python3 -m unittest -v test_collector.py
-```
+On Windows use `py` in place of `python3` as appropriate; the shared-library and `/tmp` based test harnesses may require WSL or Linux. Offline mocks do not establish live compatibility. Collector development and tests are maintained in [BeamGuessr-Tools](https://github.com/MeatMystery/BeamGuessr-Tools).
 
 ## Live integration checklist
 
@@ -50,7 +46,7 @@ python3 -m unittest -v test_collector.py
 
 ## Contribute geographic data
 
-Use the [Road Collector](tools/road-collector/README.md). Submit cumulative CSVs with full source feature IDs, geometry, dates and release identifiers; do not provide untraceable approximate road coordinates. The importer requires at least 500 points spanning all six regions and rejects duplicate coordinates and source features unless deduplication is requested. Explain any sampling bias and source changes. Follow [DATA_LICENSE.md](DATA_LICENSE.md).
+Use the [BeamGuessr-Tools](https://github.com/MeatMystery/BeamGuessr-Tools). Submit cumulative CSVs with full source feature IDs, geometry, dates and release identifiers; do not provide untraceable approximate road coordinates. The importer requires at least 500 points spanning all six regions and rejects duplicate coordinates and source features unless deduplication is requested. Explain any sampling bias and source changes. Follow [DATA_LICENSE.md](DATA_LICENSE.md).
 
 ## Pull requests
 
@@ -58,7 +54,7 @@ Describe the problem, change, tests run and any known limitations. Keep gameplay
 
 ## Maintainer release checklist
 
-- Confirm the software licensing and provenance review documented in THIRD_PARTY_NOTICES.md is resolved.
+- Verify applicable upstream attribution and license obligations.
 - Update version strings, README, changelog, and catalog source release notices as appropriate.
 - Build with the current importer, run offline tests, and perform a live smoke test.
 - Include LICENSE, THIRD_PARTY_NOTICES.md and DATA_LICENSE.md in the distributed ZIP, along with the matching machine-readable road catalog and provenance. The importer packages these files automatically; verify their inclusion before publication.

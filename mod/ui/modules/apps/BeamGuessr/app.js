@@ -211,7 +211,11 @@ angular.module('beamng.apps').directive('beamGuessr', ['$http', '$interval', fun
     scope.allResults=function(){scope.resetMap();};
     scope.selectedHistory=function(){return (scope.s.results||[]).find(function(r){return r.round===scope.selectedResult;});};
     scope.teleportResult=function(){if(scope.s.phase==='finished'&&scope.s.ready){scope.resultMessage='Requesting teleport...';call('teleportResult('+Number(scope.selectedResult)+','+JSON.stringify(scope.selectedPoint)+')');}};
-    scope.openGuide=function(){call('openGuide()');};
+    scope.projectLinks={guide:'https://github.com/MeatMystery/BeamGuessr#readme',issues:'https://github.com/MeatMystery/BeamGuessr/issues',report:'https://github.com/MeatMystery/BeamGuessr/issues/new/choose'};
+    scope.openGuide=function(kind){kind=kind||'guide';if(!scope.projectLinks[kind])return;scope.projectError='';call(kind==='guide'?'openGuide()':'openGuide('+JSON.stringify(kind)+')');};
+    scope.$on('BeamGuessrProjectAction',function(e,r){scope.$evalAsync(function(){scope.projectError=r&&r.message||'';});});
+    scope.lobbyWaiting=function(){return !scope.s.phase || (scope.s.phase==='idle' && scope.s.lobbyReady!==true);};
+    scope.refreshLobby=function(){call('state()');};
     scope.copyGameSeed=function(){if(scope.s.phase==='finished'){scope.resultMessage='Preparing game seed...';call('requestCompletedSeed()');}};
     scope.$on('BeamGuessrCompletedSeed',function(e,r){scope.$evalAsync(function(){
       if(scope.s.phase!=='finished'||!r||r.attempt!==scope.s.attempt)return;

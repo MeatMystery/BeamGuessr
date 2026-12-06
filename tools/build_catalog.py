@@ -59,6 +59,7 @@ def package(rows, output, provenance):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--anchors',required=True,type=Path,help='User-supplied licensed anchor CSV')
     p.add_argument('--earth',required=True,type=Path,help='BeamNG.Earth source checkout (matching installed version)')
     p.add_argument('--cache',required=True,type=Path,help='Separate map data cache directory')
     p.add_argument('--output',type=Path,default=ROOT/'beamguessr-0.1.7.zip')
@@ -71,7 +72,7 @@ def main():
     sys.path.insert(0,str(args.earth/'server'))
     import netfetch, mapdata, randomplace
     fields=['region','name','slot','lat','lon','road_class']
-    with (ROOT/'data/anchors.csv').open(encoding='utf-8-sig',newline='') as f: anchors=list(csv.DictReader(f))
+    with args.anchors.open(encoding='utf-8-sig',newline='') as f: anchors=list(csv.DictReader(f))
     version=(args.earth/'VERSION').read_text().strip() if (args.earth/'VERSION').exists() else 'unknown'
     net=netfetch.Fetcher(stats_dir=str(args.cache/'netstats'),offline=args.offline)
     md=None

@@ -99,7 +99,7 @@ def deduplicate(path,out):
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--csv',type=Path,default=ROOT/'data/roads.csv')
-    p.add_argument('--output',type=Path,default=ROOT/'beamguessr-0.2.26.zip')
+    p.add_argument('--output',type=Path,default=ROOT/'beamguessr-0.2.28.zip')
     p.add_argument('--deduplicate',action='store_true',help='Remove duplicate coordinates or feature IDs before packaging')
     args=p.parse_args()
     if args.deduplicate:

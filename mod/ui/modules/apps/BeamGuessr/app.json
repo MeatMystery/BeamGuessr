@@ -1,7 +1,7 @@
 {
   "name": "BeamGuessr",
   "author": "BeamGuessr community prototype",
-  "version": "0.2.26",
+  "version": "0.2.29",
   "description": "Configure timed geography challenges, explore Earth and guess your location. Requires BeamNG.Earth API v1.",
   "directive": "beamGuessr",
   "domElement": "<beam-guessr></beam-guessr>",
