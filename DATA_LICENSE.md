@@ -21,7 +21,7 @@ The road database distributed with BeamGuessr is derived from the Overture Maps 
 | `beamguessr/catalog-provenance.json` in a built mod ZIP | Build metadata, source releases, region counts and validation information. |
 | Generated `lua/ge/extensions/beamGuessr.lua` road table | Compiled representation of the database; the database portion remains subject to ODbL. |
 
-The v0.1.22 catalog contains 31,016 points from Overture release `2026-11-18.0`. The collector samples road centerlines and retains source geometry and IDs. Duplicate entries were removed; approximate country tags are assigned from Natural Earth boundaries. The database has been checked against the recorded geometry, not independently re-fetched or checked for drivability in the game.
+The v0.3.0 catalog contains 224,659 points from Overture release `2026-11-18.0`. The collector samples road centerlines and retains source geometry and IDs. The v0.3.0 expansion preserves all 31,016 previous entries and adds 193,643 unique points from a 198,166-row collector export; 4,523 redundant incoming rows were excluded. Approximate country tags are assigned from Natural Earth boundaries. The database has been checked against the recorded geometry, not independently re-fetched or checked for drivability in the game.
 
 ## Redistribution
 
@@ -37,3 +37,9 @@ Future catalogs collected directly from OpenStreetMap are likewise subject to OD
 For software and integration notices, see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 - `mod/ui/modules/apps/BeamGuessr/borders.json`: modified subdivision linework derived from basemap-data 2.0.0 (Jeff Whitaker and Matplotlib developers), GSHHG 2.3.6 / GMT 5.x, LGPL-3.0-or-later. Upstream source: https://github.com/matplotlib/basemap and https://pypi.org/project/basemap-data/2.0.0/. The JSON is rounded to five decimal places and includes bounding boxes; the preferred editable form is JSON, reproducible with `tools/build_borders.py`. Full GPL and LGPL license texts are bundled under `beamguessr/licenses/`. The lines are incomplete and not an authoritative boundary representation.
+
+- `data/state-tags.json` and `mod/ui/modules/apps/BeamGuessr/regionBounds.json`: derived state tags and bounding extents from Basemap-data 2.0.0 `UScounties.shp`, originating with the NOAA Coastal Geospatial Data Project according to the [Basemap API documentation](https://matplotlib.org/basemap/stable/api/basemap_api.html#mpl_toolkits.basemap.Basemap.drawcounties). Exact source vintage is not recorded in the installed data. The build does not redistribute the original county geometry; it retains state tags, counts, extents and a source SHA-256. Reproduce using `tools/build_regions.py` and the upstream package; existing GSHHG notices and license texts are retained. Country extents use the bundled Natural Earth data. Boundary-derived classifications are approximate; this is not an authoritative administrative boundary dataset.
+
+## Additional subdivisions (v0.3.9)
+
+California county tags use the Basemap-data UScounties.shp polygon dataset (NOAA, vintage unspecified). Canadian/UK fallback tags use hand-defined interior rectangles intersected with the existing country classifications; these are not official boundaries and are experimental. The generated subdivision-tags.json records method, counts, and catalog digest.

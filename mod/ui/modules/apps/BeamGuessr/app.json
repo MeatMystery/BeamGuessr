@@ -1,17 +1,1 @@
-{
-  "name": "BeamGuessr",
-  "author": "BeamGuessr community prototype",
-  "version": "0.2.39",
-  "description": "Configure timed geography challenges, explore Earth and guess your location. Requires BeamNG.Earth API v1.",
-  "directive": "beamGuessr",
-  "domElement": "<beam-guessr></beam-guessr>",
-  "css": {
-    "width": "640px",
-    "height": "100%",
-    "top": "0px",
-    "left": "0px",
-    "min-width": "340px",
-    "min-height": "260px"
-  },
-  "preserveAspectRatio": false
-}
+{"name":"BeamGuessr","author":"BeamGuessr community prototype","version":"0.3.0","description":"Configure timed geography challenges, explore Earth and guess your location. Requires BeamNG.Earth API v1.","directive":"beamGuessr","domElement":"<beam-guessr></beam-guessr>","css":{"width":"88%","height":"100%","top":"0px","left":"0px","min-width":"340px","min-height":"260px"},"preserveAspectRatio":false}

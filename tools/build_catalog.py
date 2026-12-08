@@ -62,7 +62,7 @@ def main():
     p.add_argument('--anchors',required=True,type=Path,help='User-supplied licensed anchor CSV')
     p.add_argument('--earth',required=True,type=Path,help='BeamNG.Earth source checkout (matching installed version)')
     p.add_argument('--cache',required=True,type=Path,help='Separate map data cache directory')
-    p.add_argument('--output',type=Path,default=ROOT/'beamguessr-0.1.7.zip')
+    p.add_argument('--output',type=Path,default=ROOT/'beamguessr.zip')
     p.add_argument('--per-anchor',type=int,default=2)
     p.add_argument('--minimum',type=int,default=500)
     p.add_argument('--offline',action='store_true',help='Use previously cached Earth map cells only')

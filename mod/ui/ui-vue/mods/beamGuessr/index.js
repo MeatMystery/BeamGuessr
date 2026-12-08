@@ -5,7 +5,7 @@ const { lua, events } = useBridge()
 const source = "BeamGuessr.routes"
 const routeName = "menu.beamguessr"
 function report(message, detail) {
-  console.warn("[BeamGuessrMenu 0.2.39] " + message, detail === undefined ? "" : detail)
+  console.warn("[BeamGuessrMenu 0.3.0] " + message, detail === undefined ? "" : detail)
 }
 report("entry evaluated")
 // Initialize the stock configurator and open its verified native vehicle route.

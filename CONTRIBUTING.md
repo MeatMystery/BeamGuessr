@@ -15,12 +15,14 @@ For loading problems, distinguish a long but active load from a terminal failure
 3. Use Python 3.11+ for tools, Node.js for JavaScript tests, and a Lua 5.4 shared library for the current Python-based Lua test harness.
 4. Make the smallest relevant change, add regression coverage, and update documentation or changelog as appropriate.
 
-The runtime template lives under `mod/`; `data/roads.csv` is the reviewed catalog. Do not hand-edit generated coordinate tables in a release ZIP. The current build tool is `tools/import_roads.py`; `tools/build_catalog.py` is a historical Earth-based builder and is retained for reference.
+The runtime template lives under `mod/`; `data/roads.csv` is the reviewed catalog. Do not hand-edit generated coordinate tables in a release ZIP. The current build tool is `tools/import_roads.py`; it validates the packaged Lua coordinates against the CSV and provenance before returning success. Never ZIP the empty runtime template directly for distribution. The importer regenerates the scoring table with tools/build_scoring.py from the bundled region bounds and checks that all playable regions have scoring parameters. the checked-in `data/state-tags.json` must match the road CSV hash. If the CSV changes, regenerate state tags and regional map bounds using `python tools/build_regions.py` with `basemap-data==2.0.0`, `pyshp` and `shapely>=2` installed before packaging. `tools/build_catalog.py` is a historical Earth-based builder and is retained for reference. To append a new collector export without replacing previous locations, run `python tools/append_roads.py data/roads.csv incoming.csv merged.csv`, review the reported counts, replace `data/roads.csv` with the validated output, regenerate the region indexes, then build the ZIP. Preserve merge provenance in `data/catalog-expansion.json` when applicable.
 
 ```sh
 python3 tools/import_roads.py --output beamguessr-custom.zip
 python3 tests/run.py
 node tests/ui-test.js
+node tests/debug-ui-test.js
+node tests/benchmark-ui-test.js
 node tests/menu-test.js
 node tests/launch-view-test.js
 python3 tests/catalog-test.py

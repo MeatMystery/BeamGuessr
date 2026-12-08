@@ -7,10 +7,21 @@ local native={state='idle'}
 local nativeRestore,nativeRequest,nativeReturn,nativeAge
 local hudAck,playRequested,nextPlayRequest,playRequests=false,false,0,0
 local staged,firstFailures,lastFailure,failedLocations=false,0,-100,{}
-local HUD="beamGuessrCleanV2"
+local HUD="beamGuessrGameplay"
 local WELCOME={lat=37.746848972,lon=-119.590367813}
 local lobbyArmed,lobbyLoading,lobbyRedirect,lobbyAge,lobbyRestore=false,false,false,0,nil
 local watch,repairCooldown,repairs=0,0,0
+local lobbyProfile
+local lobbyHandoff
+local function lobbyProfileTick(dt)
+  if not lobbyProfile then return end
+  lobbyProfile.seconds=lobbyProfile.seconds+dt
+  for _,v in ipairs(lobbyProfile.stages) do if v.name==lobbyProfile.stage then v.seconds=v.seconds+dt;return end end
+  lobbyProfile.stages[#lobbyProfile.stages+1]={name=lobbyProfile.stage,seconds=dt}
+end
+local function lobbyProfileStage(stage)
+  if lobbyProfile then lobbyProfile.stage=stage end
+end
 local function say(level,msg)
   if log then log(level,'BeamGuessrLauncher',msg) end
 end
@@ -29,7 +40,7 @@ function M.applyLayout()
   local gs=core_gamestate
   if not gs or not gs.setGameState then return false end
   local st=gs.state or {}
-  if st.appLayout==HUD then return true end
+  if st.appLayout==HUD or st.appLayout=="beamGuessrDiagnostics" or st.appLayout=="beamGuessrBenchmarkHUD" then return true end
   local ok,err=pcall(gs.setGameState,st.state or 'freeroam',HUD,st.menuItems or 'freeroam')
   say(ok and 'I' or 'E',ok and 'Applied BeamGuessr HUD layout' or tostring(err))
   return ok and err~=false
@@ -157,9 +168,18 @@ local function installStartup(p)
   return true
 end
 local function game()
-  if not extensions.beamGuessr then extensions.load('beamGuessr') end
+  if not extensions then return nil end
+  if not extensions.beamGuessr and type(extensions.load)=='function' then
+    local ok,err=pcall(extensions.load,'beamGuessr')
+    if not ok then say('E','Gameplay extension load failed: '..tostring(err));return nil end
+  end
+  local g=extensions.beamGuessr
+  if not g or type(g.enableLobby)~='function' then
+    say('E','Gameplay extension unavailable after load; check preceding Lua errors')
+    return nil
+  end
   if type(setExtensionUnloadMode)=='function' then setExtensionUnloadMode('beamGuessr','manual') end
-  return extensions.beamGuessr
+  return g
 end
 function M.vehicleList()
   local list={};vehicles={}
@@ -196,7 +216,7 @@ local function validVehicle(model,cfg)
   return false
 end
 local function fail(message)
-  pending=false;restoreStartup();if adopted or staged then game().cancel() end;adopted=false;staged=false;plan=nil;status('error',0,message,true);return false
+  pending=false;restoreStartup();if adopted or staged then local g=extensions and extensions.beamGuessr;if g and g.cancel then g.cancel() end end;adopted=false;staged=false;plan=nil;status('error',0,message,true);return false
 end
 -- Let the stock Freeroam wizard own the entire level/vehicle configuration.
 -- Only intercept its final Earth level-start call, preserving ALL arguments
@@ -209,6 +229,9 @@ local function restoreLobbyStart()
   if lobbyRestore then lobbyRestore();lobbyRestore=nil end
 end
 local function clearLobby()
+  if lobbyProfile and log then log('I','BeamGuessrLauncher',string.format('Lobby launcher profile: %.2fs',lobbyProfile.seconds)) end
+  lobbyProfile=nil
+  if lobbyHandoff then local g=lobbyHandoff;lobbyHandoff=nil;if g.completeLobbyHandoff then g.completeLobbyHandoff() end end
   lobbyArmed,lobbyLoading,lobbyRedirect,lobbyAge=false,false,false,0
   restoreLobbyStart();restoreStartup()
 end
@@ -220,6 +243,7 @@ end
 local function startWelcome()
   if lobbyLoading then return end
   lobbyLoading=true;lobbyAge=0;lobbyRedirect=false;hookUsed=false
+  lobbyProfile={seconds=0,stages={},stage="Native level loading",wallStarted=os.time()}
   if not installStartup(WELCOME) then say('W','Earth startup override unavailable; will redirect once after readiness') end
   lobbyState('loading','Loading the configuration lobby')
 end
@@ -292,24 +316,47 @@ end
 local function updateLobby(dt)
   if not lobbyArmed then return false end
   lobbyAge=lobbyAge+dt
+  lobbyProfileTick(dt)
   if not lobbyLoading and earthWorld() then restoreLobbyStart();startWelcome() end
   if not lobbyLoading then
     if lobbyAge>900 then clearLobby();lobbyState('error','Native setup expired; reopen BeamGuessr') end
     return true
   end
   if lobbyAge>900 then clearLobby();lobbyState('error','Welcome location is taking too long; use the BeamGuessr HUD manually if Earth finishes loading');return true end
-  if not earthWorld() then return true end
-  local a=beamngEarth_api
-  if not a or not a.inWorld or not a.inWorld() or not a.ready or not a.ready() or not player() then return true end
-  if core_gamestate and core_gamestate.loading and core_gamestate.loading() then return true end
+  if not earthWorld() then lobbyProfileStage('Native level loading');return true end
+  -- Hand the UI to the player as soon as native Freeroam is interactive.
+  -- Earth readiness and the welcome redirect are separate Start-game gates.
+  if not player() then lobbyProfileStage('Waiting for native vehicle');return true end
+  if core_gamestate and core_gamestate.loading and core_gamestate.loading() then lobbyProfileStage('Native loading screen');return true end
   local fr=freeroam_freeroam and freeroam_freeroam.state
-  if fr and fr.freeroamActive==false then return true end
-  restoreStartup()
+  if fr and fr.freeroamActive==false then lobbyProfileStage('Waiting for Freeroam');return true end
+  if not lobbyHandoff then
+    local g=game()
+    if not g then clearLobby();lobbyState('error','BeamGuessr gameplay extension failed to load; check the GE Lua console');return true end
+    if not M.applyLayout() then return true end
+    navigate('play')
+    local ok,enabled=pcall(g.enableLobby,lobbyProfile,true)
+    if not ok or enabled~=true then
+      say('E','Lobby handoff failed: '..tostring(enabled));clearLobby();lobbyState('error','BeamGuessr lobby initialization failed; check the GE Lua console');return true
+    end
+    lobbyHandoff=g
+    lobbyState('configuring','Configure BeamGuessr while the welcome location initializes.')
+  end
+  local a=beamngEarth_api
+  if not a or not a.inWorld or not a.inWorld() then lobbyProfileStage('Earth world initialization');return true end
+  local ready=a.ready and a.ready()==true
+  local core=rawget(_G,'beamngEarth_core');local st
+  if core and type(core._state)=='function' then local ok,v=pcall(core._state);if ok and type(v)=='table' then st=v end end
+  local committed=st and st.anchorId~=nil and not (st.pending or st.teleportRetry or st.rebasing or st.loadingFault) and a.connected and a.connected()==true and not (a.rebasing and a.rebasing())
+  if (st and (st.pending or st.teleportRetry or st.rebasing or st.loadingFault)) or (a.rebasing and a.rebasing()) or (not ready and not ((hookUsed or lobbyRedirect) and committed)) then lobbyProfileStage(lobbyRedirect and 'Lobby redirect / Earth readiness' or 'Earth world readiness');return true end
+  lobbyProfileStage('Lobby destination / HUD handoff')
   local p=a.pose and a.pose()
   if not p or type(p.lat)~='number' or type(p.lon)~='number' then return true end
   local dlat,dlon=math.rad(p.lat-WELCOME.lat),math.rad(p.lon-WELCOME.lon)
   local h=math.sin(dlat/2)^2+math.cos(math.rad(p.lat))*math.cos(math.rad(WELCOME.lat))*math.sin(dlon/2)^2
   if 12742*math.asin(math.sqrt(math.max(0,math.min(1,h))))>=.25 then
+    if not ready then lobbyProfileStage('Waiting for welcome destination');return true end
+    restoreStartup()
     if not lobbyRedirect then
       lobbyRedirect=true;lobbyState('loading','Redirecting to the configuration lobby')
       local ok,result=pcall(a.teleport,WELCOME.lat,WELCOME.lon,'BeamGuessr welcome')
@@ -318,9 +365,7 @@ local function updateLobby(dt)
     end
     return true
   end
-  if not M.applyLayout() then return true end
-  navigate('play')
-  local g=game();g.enableLobby()
+  restoreStartup()
   clearLobby();watchHUD();lobbyState('ready','Configure BeamGuessr in the HUD.')
   return true
 end
@@ -333,7 +378,7 @@ function M.launch(options,model,vehicleConfig,useNative)
   if options then
     if useNative and (not nativeRequest or earthWorld()) then return fail('Native vehicle request unavailable; select the vehicle again') end
     if not useNative and not validVehicle(model,vehicleConfig) then return fail('Selected vehicle is unavailable; reopen vehicle selection') end
-    local g=game();local reason;plan,reason=g.prepareLaunch(options)
+    local g=game();if not g then return fail('BeamGuessr gameplay extension failed to load; check the GE Lua console') end;local reason;plan,reason=g.prepareLaunch(options)
     if not plan then return fail(reason or 'Unable to select a mystery location') end
     staged,firstFailures,lastFailure,failedLocations=false,0,-100,{}
     selected={model=model,config=vehicleConfig,native=useNative==true};if useNative then selected.model=nativeRequest.model;selected.options=nativeRequest.options end;vehicleStarted,vehicleAge,oldVehicle,hookUsed,adopted=false,0,nil,false,false
@@ -356,7 +401,7 @@ function M.launch(options,model,vehicleConfig,useNative)
   return true
 end
 function M.hudReady(token)
-  if pending and staged and playRequested and game().launchToken()==tonumber(token) then hudAck=true end
+  if pending and staged and playRequested then local g=extensions and extensions.beamGuessr;if g and g.launchToken and g.launchToken()==tonumber(token) then hudAck=true end end
 end
 function M.onUpdate(dt)
   dt=math.max(0,tonumber(dt) or 0)
@@ -376,7 +421,7 @@ function M.onUpdate(dt)
     if not earthWorld() or activeMP() then watch=0;return end
     watch=watch-dt;repairCooldown=repairCooldown-dt
     local st=core_gamestate and core_gamestate.state or {}
-    if repairCooldown<=0 and repairs<3 and (st.appLayout=='beamngEarth' or st.appLayout=='beamGuessr' or st.appLayout=='beamGuessrClean') then
+    if repairCooldown<=0 and repairs<3 and (st.appLayout=='beamngEarth' or st.appLayout=='beamGuessr' or st.appLayout=='beamGuessrClean' or st.appLayout=='beamGuessrCleanV2' or st.appLayout=='beamGuessrCleanV3' or st.appLayout=='beamGuessrCleanV4' or st.appLayout=='beamGuessrCleanV5' or st.appLayout=='beamGuessrCleanV6' or st.appLayout=='beamGuessrDebugHUDV2' or st.appLayout=='beamGuessrCleanV7' or st.appLayout=='beamGuessrDebugHUDV3') then
       repairs=repairs+1;repairCooldown=2
       say('I','Reapplying clean HUD after Earth/legacy layout switch')
       M.applyLayout()
@@ -393,18 +438,20 @@ function M.onUpdate(dt)
   if not vehicleStarted and not (plan and plan.redirected) then status('world',55,'Waiting for Earth world readiness') end
   local a=beamngEarth_api
   if not a or not a.inWorld or not a.inWorld() then return end
+  local g
   if plan then
-    if staged and not adopted and not game().launchStaged() then return M.cancel() end
-    if not staged then staged=game().stageLaunch(plan);if not staged then return fail('Could not stage first round') end end
+    g=game();if not g then return fail('BeamGuessr gameplay extension failed to load; check the GE Lua console') end
+    if staged and not adopted and not g.launchStaged() then return M.cancel() end
+    if not staged then staged=g.stageLaunch(plan);if not staged then return fail('Could not stage first round') end end
     -- Avoid repeatedly rebuilding HUD apps while the native loading route is active.
     -- Layout is applied at the explicit Play handoff below.
     local c=beamngEarth_core;local st=c and c._state and c._state()
     if st and st.loadingFault and not (st.pending or st.teleportRetry or st.rebasing) and a.connected and a.connected() and age-lastFailure>=3 then
       if firstFailures>=3 then return fail('Repeated first-round location loading failures; retry game') end
       restoreStartup();if plan.index then failedLocations[plan.index]=true end
-      local replacement,reason=game().prepareLaunch(plan.config,failedLocations)
+      local replacement,reason=g.prepareLaunch(plan.config,failedLocations)
       if not replacement then return fail(reason or 'No replacement location') end
-      firstFailures=firstFailures+1;lastFailure=age;replacement.failed=failedLocations;plan=replacement;staged=game().stageLaunch(plan)
+      firstFailures=firstFailures+1;lastFailure=age;replacement.failed=failedLocations;plan=replacement;staged=g.stageLaunch(plan)
       if not staged then return fail('Could not stage replacement location') end
       status('replacement',55,'First location failed; loading replacement (no round used)',true)
       local ok,result=pcall(a.teleport,plan.lat,plan.lon,'BeamGuessr')
@@ -463,7 +510,7 @@ function M.onUpdate(dt)
       if ui_router and type(ui_router.navigate)=='function' then
         navigate('play')
       else hudAck=true end
-      game().state()
+      g.state()
     end
     if not hudAck then
       if age>=nextPlayRequest and playRequests<3 then
@@ -473,12 +520,12 @@ function M.onUpdate(dt)
       -- the timer just because the native level finished loading.
       return
     end
-    if not adopted then adopted=game().adoptLaunch(plan);if not adopted then return fail('Could not initialize first round') end end
+    if not adopted then adopted=g.adoptLaunch(plan);if not adopted then return fail('Could not initialize first round') end end
   end
   status('hud',85,'Applying BeamGuessr HUD')
   if M.applyLayout() then pending=false;plan=nil;adopted=false;staged=false;nativeRequest=nil;native.state='idle';watchHUD();status('ready',100,'BeamGuessr HUD ready') end
 end
 function M.onClientEndMission() watch=0;if pending and staged then M.cancel() end end
-function M.cancel()clearLobby();pending=false;watch=0;restoreStartup();restoreNative();nativeRequest=nil;nativeReturn=false;native.state='idle';if adopted or staged then game().cancel() end;adopted=false;staged=false;plan=nil;status('error',0,'Launch cancelled',true) end
-function M.onExtensionUnloaded() clearLobby();restoreStartup();restoreNative();nativeRequest=nil;nativeReturn=false;if pending and (adopted or staged) then game().cancel() end;pending=false end
+function M.cancel()clearLobby();pending=false;watch=0;restoreStartup();restoreNative();nativeRequest=nil;nativeReturn=false;native.state='idle';if adopted or staged then local g=extensions and extensions.beamGuessr;if g and g.cancel then g.cancel() end end;adopted=false;staged=false;plan=nil;status('error',0,'Launch cancelled',true) end
+function M.onExtensionUnloaded() clearLobby();restoreStartup();restoreNative();nativeRequest=nil;nativeReturn=false;if pending and (adopted or staged) then local g=extensions and extensions.beamGuessr;if g and g.cancel then g.cancel() end end;pending=false end
 return M

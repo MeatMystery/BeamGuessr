@@ -55,14 +55,69 @@ def country_tags(rows):
         result.append((key,name))
     return result
 
+def verify_package(out):
+    """Reject a ZIP with an empty, partial, reordered or mismatched runtime catalog."""
+    import io
+    with zipfile.ZipFile(out) as z:
+        csv_bytes=z.read('beamguessr/road-catalog.csv')
+        meta=json.loads(z.read('beamguessr/catalog-provenance.json'))
+        state_data=json.loads(z.read('beamguessr/state-tags.json'))
+        source=z.read('lua/ge/extensions/beamGuessr.lua').decode('utf-8')
+        expected=[(f"{float(r['lat']):.9f}",f"{float(r['lon']):.9f}",r['region']) for r in csv.DictReader(io.StringIO(csv_bytes.decode('utf-8-sig')))]
+        runtime=source.split(START,1)[1].split(END,1)[0]
+        actual=re.findall(r"^\s*\{(-?\d+\.\d+),(-?\d+\.\d+),'([a-z]+)',",runtime,re.M)
+        digest=hashlib.sha256(csv_bytes).hexdigest()
+        if not expected or actual!=expected or len(actual)!=meta['total'] or digest!=meta['sha256'] or digest!=state_data['catalogSha256']:
+            raise ValueError('Release ZIP runtime catalog does not match its CSV and provenance.')
+        tagged=re.findall(r'^\s*\{(-?\d+\.\d+),(-?\d+\.\d+),[^\n]*?,"state:([a-z]+)",',runtime,re.M)
+        actual_states={lat+','+lon:code for lat,lon,code in tagged}
+        state_count=len(tagged)
+        if actual_states!=state_data['tags'] or state_count!=len(actual_states):
+            raise ValueError('Release ZIP runtime state tags do not match the state index.')
+        sub=json.loads(z.read('beamguessr/subdivision-tags.json'))
+        if sub['catalogSha256']!=digest:raise ValueError('Subdivision catalog digest mismatch')
+        subtagged=re.findall(r'^\s*\{(-?\d+\.\d+),(-?\d+\.\d+),[^\n]*?,"((?:county|province|uk):[a-z0-9-]+)",',runtime,re.M)
+        actual_sub={lat+','+lon:tag for lat,lon,tag in subtagged}
+        if actual_sub!=sub['tags'] or len(subtagged)!=len(actual_sub):raise ValueError('Runtime subdivision tags mismatch')
+        if dict(collections.Counter(actual_sub.values()))!={k:v['count'] for k,v in sub['regions'].items() if v['count']}:raise ValueError('Subdivision counts mismatch')
+        return len(actual),state_count
+
 def package(path,out):
     rows,meta=validate(path)
+    from build_scoring import build as build_scoring
+    scoring=build_scoring()
     src=ROOT/'mod/lua/ge/extensions/beamGuessr.lua';text=src.read_text(encoding='utf-8');a=text.index(START)+len(START);b=text.index(END,a)
+    expansion=ROOT/'data/catalog-expansion.json'
+    if expansion.is_file():
+        entry=json.loads(expansion.read_text())
+        if entry.get('catalog_sha256')==meta['sha256']: meta['expansion']=entry
     tags=country_tags(rows)
+    state_data=json.loads((ROOT/'data/state-tags.json').read_text())
+    if state_data['catalogSha256']!=meta['sha256']:
+        raise ValueError('State tags do not match this catalog. Regenerate with tools/build_regions.py before packaging.')
+    state_tags=state_data['tags']; state_meta=state_data['states']
+    meta['state_counts']={k:v['count'] for k,v in state_meta.items()};meta['state_boundary_source']=state_data['source']
+    meta['state_untagged_us']=sum(k=='country:united-states-of-america' for k,n in tags)-len(state_tags)
     meta['country_counts']=dict(collections.Counter(k for k,n in tags if k));meta['country_untagged']=sum(not k for k,n in tags)
     meta['country_boundary_source']='Natural Earth low-resolution boundaries (bundled offline map); approximate, unmatched points remain in continent/world pools.'
+    sub=json.loads((ROOT/'data/subdivision-tags.json').read_text())
+    if sub['catalogSha256']!=meta['sha256']:raise ValueError('Subdivision tags do not match catalog')
+    meta['subdivision_counts']={k:v['count'] for k,v in sub['regions'].items()};meta['subdivision_sources']=sub['sources']
+    active_regions=set(('world','na','sa','eu','af','as','oc')) | set(meta['country_counts']) | set(meta['state_counts']) | set(meta['subdivision_counts'])
+    missing=active_regions-set(scoring)
+    if missing: raise ValueError('Missing scoring boundaries: '+', '.join(sorted(missing)))
     def lua_string(t):return json.dumps(t,ensure_ascii=False)
-    literals=[f"  {{{float(r['lat']):.9f},{float(r['lon']):.9f},'{r['region']}',{lua_string(tag)},{lua_string(name)}}},\n" for r,(tag,name) in zip(rows,tags)]
+    literals=[]
+    for r,(tag,name) in zip(rows,tags):
+        lat,lon=f"{float(r['lat']):.9f}",f"{float(r['lon']):.9f}"
+        state=state_tags.get(f'{lat},{lon}')
+        extra=f",{lua_string('state:'+state)},{lua_string(state_meta['state:'+state]['name'])}" if state else ''
+        sk=sub['tags'].get(f'{lat},{lon}')
+        if sk:
+            sm=sub['regions'][sk]
+            if not extra:extra=',"",""'
+            extra+=','+','.join(lua_string(v) for v in (sk,sm['name'],sm['parent'],sm['kind']))+(',true' if sm.get('experimental') else ',false')
+        literals.append(f"  {{{lat},{lon},'{r['region']}',{lua_string(tag)},{lua_string(name)}{extra}}},\n")
     # Separate Lua function prototypes keep large catalogs below LuaJIT constant limits.
     # The source template remains empty so synthetic unit fixtures still work.
     prefix=text[:a].removesuffix('local pool = {\n'+START)
@@ -79,10 +134,14 @@ def package(path,out):
                 if f==src:z.writestr(name,packaged)
                 else:z.write(f,name)
         z.write(path,'beamguessr/road-catalog.csv')
+        z.write(ROOT/'data/state-tags.json','beamguessr/state-tags.json')
+        z.write(ROOT/'data/subdivision-tags.json','beamguessr/subdivision-tags.json')
         for notice in ('LICENSE','DATA_LICENSE.md','THIRD_PARTY_NOTICES.md'):
             if (ROOT/notice).is_file():z.write(ROOT/notice,'beamguessr/'+notice)
         z.writestr('beamguessr/catalog-provenance.json',json.dumps(meta,indent=2))
         z.writestr('beamguessr/NOTICE.txt','Road geometry derived from Overture Maps Foundation Transportation, release 2026-11-18.0, including OpenStreetMap contributors. Database attribution: https://overturemaps.org/attribution/ ; https://www.openstreetmap.org/copyright . ODbL 1.0: https://opendatacommons.org/licenses/odbl/1-0/ . The accompanying road-catalog.csv contains the extracted database and provenance. Coordinates are not a guarantee of in-game road generation or driveability.\n')
+    verified,tagged=verify_package(out)
+    print(f"Verified packaged runtime catalog: {verified} roads, {tagged} state tags")
     print(json.dumps(meta,indent=2));return meta
 def deduplicate(path,out):
     """Drop repeated exact coordinates or repeated source feature IDs; retain first row."""
@@ -99,7 +158,7 @@ def deduplicate(path,out):
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--csv',type=Path,default=ROOT/'data/roads.csv')
-    p.add_argument('--output',type=Path,default=ROOT/'beamguessr-0.2.39.zip')
+    p.add_argument('--output',type=Path,default=ROOT/'beamguessr.zip')
     p.add_argument('--deduplicate',action='store_true',help='Remove duplicate coordinates or feature IDs before packaging')
     args=p.parse_args()
     if args.deduplicate:

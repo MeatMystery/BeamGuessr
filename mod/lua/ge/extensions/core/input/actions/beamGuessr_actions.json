@@ -1,0 +1,1 @@
+{"beamGuessrReturnToStart":{"cat":"menuExtra","order":900,"ctx":"tlua","actionMap":"Normal","onDown":"if extensions.beamGuessr then extensions.beamGuessr.returnHomeKey() end","title":"BeamGuessr: Return to start","desc":"Return to the round spawn when allowed by Custom rules."}}

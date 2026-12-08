@@ -6,11 +6,12 @@ local resets=0;local commands={};local vehicle={reset=function(self)resets=reset
 map={findClosestRoad=function()roadChecks=roadChecks+1;error('road search prohibited')end}
 local stream={done=true,queued=0,groups=0,transitions=0,underLevel=-2,exactLevel=-2,underOld=false};beamngEarth_farfield={stats=function()return stream end}
 local m=assert(loadfile(arg and arg[1] or '/tmp/beamguessr_packaged.lua'))()
+assert(m.state().releaseMode=='traffic');assert(m.setReleaseMode('full'))
 local function arrive() position=destination;ready=true;m.onBeamNGEarthTeleported(position);for i=1,3 do m.onUpdate(.5) end end
 local allowed={}; local expectedCounts={}; local expectedTotal=0
-local f=assert(io.open('data/roads.csv'));f:read('*l');for line in f:lines() do local r,n,slot,lat,lon=line:match('^([^,]+),([^,]+),([^,]+),([^,]+),([^,]+),');if r and tonumber(lat) and tonumber(lon) then allowed[string.format('%.9f,%.9f',tonumber(lat),tonumber(lon))]=r;expectedCounts[r]=(expectedCounts[r] or 0)+1;expectedTotal=expectedTotal+1 end end;f:close()
+local f=assert(io.open('/tmp/beamguessr_catalog_expected.tsv'));for line in f:lines() do local r,lat,lon=line:match('^(%a+)\t([^\t]+)\t([^\t]+)$');assert(r and tonumber(lat) and tonumber(lon));allowed[lat..','..lon]=r;expectedCounts[r]=(expectedCounts[r] or 0)+1;expectedTotal=expectedTotal+1 end;f:close()
 assert(m.debugState().catalogCount==expectedTotal)
-assert(expectedTotal==31016)
+assert(expectedTotal==224659)
 assert(m.enableLobby());stream.done=false;stream.queued=5;assert(not m.state().lobbyReady);stream.done=true;stream.queued=0;assert(m.state().lobbyReady);m.cancel()
 
 for _,r in ipairs({'na','sa','eu','af','as','oc'}) do
@@ -37,18 +38,35 @@ for _,id in ipairs({'country:united-states-of-america','country:united-kingdom'}
 end
 m.start(false,300,5,'country:not-a-country',8);assert(latest.phase=='error' and latest.poolSize==0);m.cancel()
 print('Country pools and unknown-region rejection passed')
+local counts={};local numStates=0;for _,o in ipairs(st.countries) do if o.state then numStates=numStates+1;counts[o.id]=st.regionCounts[o.id] end end
+assert(numStates==51 and counts['state:ca']==1777 and counts['state:tx']==1940 and counts['state:ak']==98 and counts['state:md']==720 and counts['state:ri']==60 and counts['state:dc']==60)
+local function stateSeed(id)
+  local cfg=m.state().config;cfg.region=id;cfg.rounds=5;cfg.cacheMode='off'
+  local seed=m.saveSeed(cfg);assert(seed and #seed.locations==5 and seed.config.region==id)
+  assert(m.loadSeed(seed));m.start(false,cfg.seconds,cfg.rounds,cfg.region,cfg.rangeKm,cfg.labels,cfg.skip,cfg.freecam,cfg.notes,cfg.roads,cfg.roadOnly,cfg.guessTarget,cfg.splash,cfg.resets,cfg.cacheMode,cfg.cacheRadius,cfg.cacheDelay,cfg.lightMap,cfg.confirmStart,cfg.firstPerson)
+  assert(latest.poolSize==counts[id]);for i=1,5 do assert(destination.lat==seed.locations[i].lat and destination.lon==seed.locations[i].lon);arrive();m.guess(position.lat,position.lon,latest.attempt);if i<5 then m.nextRound() end end;assert(latest.phase=='finished');m.cancel()
+end
+for _,id in ipairs({'state:ca','state:tx','state:ak','state:hi','state:de','state:md','state:ri','state:dc'}) do stateSeed(id) end
+m.start(false,300,5,'state:zz',8);assert(latest.phase=='error' and latest.poolSize==0);m.cancel()
+print('State pools, fixed-state seed replay, unavailable state rejection passed')
+local subdivisions=0;for _,o in ipairs(st.countries) do if o.kind then assert(o.experimental and o.parent and st.regionCounts[o.id]>0);counts[o.id]=st.regionCounts[o.id];subdivisions=subdivisions+1 end end
+assert(subdivisions==69)
+for _,id in ipairs({'county:06037','province:ca-bc','uk:england'}) do stateSeed(id) end
+print('Experimental subdivision pools and seed replay passed')
+
 print('Packaged catalog: 30 rounds across six regions, 30 teleports, zero road checks, exact fixed positions and scoring passed')
 -- Main-menu launch requests Earth's actual level and changes the HUD only after readiness.
 local world=false; local launchCalls=0; local layoutCalls=0
 FS={fileExists=function(self,p)return p=='/levels/beamng_earth/info.json'end}
 getMissionFilename=function()return world and '/levels/beamng_earth/main.level.json' or '' end
 freeroam_freeroam={state={freeroamActive=false},startFreeroam=function(path)assert(path=='levels/beamng_earth/');launchCalls=launchCalls+1 end}
-core_gamestate={state={state='freeroam',menuItems='freeroam',appLayout='beamngEarth'},loading=function()return not ready end,setGameState=function(state,layout,menu)assert(state=='freeroam' and layout=='beamGuessrCleanV2' and menu=='freeroam');layoutCalls=layoutCalls+1;core_gamestate.state.appLayout=layout end}
+core_gamestate={state={state='freeroam',menuItems='freeroam',appLayout='beamngEarth'},loading=function()return not ready end,setGameState=function(state,layout,menu)assert(state=='freeroam' and layout=='beamGuessrGameplay' and menu=='freeroam');layoutCalls=layoutCalls+1;core_gamestate.state.appLayout=layout end}
 local l=assert(loadfile('mod/lua/ge/extensions/beamGuessrLauncher.lua'))()
 assert(l.launch() and not l.launch() and launchCalls==1);l.onUpdate(1);assert(layoutCalls==0)
 world=true;ready=false;freeroam_freeroam.state.freeroamActive=true;l.onUpdate(1);assert(layoutCalls==0)
 ready=true;l.onUpdate(1);l.onUpdate(1);assert(layoutCalls==1);assert(l.launch() and layoutCalls==1)
-core_gamestate.state.appLayout='beamngEarth';l.onUpdate(1);assert(layoutCalls==2 and core_gamestate.state.appLayout=='beamGuessrCleanV2')
+core_gamestate.state.appLayout='beamngEarth';l.onUpdate(1);assert(layoutCalls==2 and core_gamestate.state.appLayout=='beamGuessrGameplay')
+core_gamestate.state.appLayout='beamGuessrBenchmarkHUD';assert(l.applyLayout() and layoutCalls==2);core_gamestate.state.appLayout='beamGuessrDiagnostics';assert(l.applyLayout() and layoutCalls==2)
 core_gamestate.state.appLayout='customUser';l.onUpdate(3);assert(layoutCalls==2 and core_gamestate.state.appLayout=='customUser')
 l.onUpdate(31);core_gamestate.state.appLayout='beamngEarth';l.onUpdate(3);assert(layoutCalls==2)
 print('Menu launcher: clean HUD, late Earth layout recovery, custom layout preservation, bounded repair passed')
@@ -79,7 +97,7 @@ m.start(false,300,5,'world',8);checkLocked();m.onExtensionUnloaded();checkRestor
 m.start(false,300,5,'world',8);checkLocked();m.onClientEndMission();checkRestored();ready=true
 print('Map guards: 2D/3D/stock/router blocked; unrelated routes, result, cancel, unload and mission cleanup passed; satellite and road bridge passed')
 -- Initial menu launch allows slow readiness past its former 5 minute cap.
-world=false;ready=false;assert(l.launch());l.onUpdate(301);world=true;l.onUpdate(300);ready=true;l.onUpdate(1);assert(core_gamestate.state.appLayout=='beamGuessrCleanV2')
+world=false;ready=false;assert(l.launch());l.onUpdate(301);world=true;l.onUpdate(300);ready=true;l.onUpdate(1);assert(core_gamestate.state.appLayout=='beamGuessrGameplay')
 print('Initial launch: recovery after former five-minute deadline passed')
 -- Direct first-round coordinate is resolved through Earth's startup place lookup.
 world=false;ready=false;local before=teleports;local launchPlan
@@ -131,6 +149,74 @@ local nativeByName=function(name,spawn,delay,opts,custom)assert(name=='beamng_ea
 freeroam_freeroam.startFreeroam=nativeStart;freeroam_freeroam.startFreeroamByName=nativeByName
 assert(l.openLobbyWizard());assert(routeSeen=='menu.freeroamLevels.vehicles' and not world);assert(freeroam_freeroam.startFreeroamByName('beamng_earth','earth_default',nil,nativeOptions,'keep'));assert(stockArgs==nativeOptions and freeroam_freeroam.startFreeroam==nativeStart and freeroam_freeroam.startFreeroamByName==nativeByName and launchPlan.lat==37.746848972 and launchPlan.lon==-119.590367813)
 local before=teleports;l.onUpdate(1);assert(teleports==before);position={lat=launchPlan.lat,lon=launchPlan.lon,speed=0};ready=true;l.onUpdate(1);assert(routeSeen=='play' and latest.lobby and latest.round==0 and latest.phase=='idle' and latest.total==0 and currentVehicle==newVehicle and teleports==before);assert(li.chosen==originalChosen and ps.find==originalFind)
+local profile=m.debugState().profiler;local lp=profile.history[#profile.history];assert(lp.kind=='Lobby' and lp.launcherSeconds>=1 and lp.launcherSeconds<=2 and lp.outcome=='Ready');assert(lp.resources and lp.resources.samples>=2 and lp.resources.peakMiB>=lp.resources.firstMiB and lp.startedUnix and lp.endedUnix>=lp.startedUnix)
 m.cancel();world=false;ready=false;ui_router.navigate=function(r)routeSeen=r;return r=='menu' end;assert(l.openLobbyWizard());assert(routeSeen=='menu' and freeroam_freeroam.startFreeroamByName~=nativeByName);l.cancelLobby();assert(freeroam_freeroam.startFreeroamByName==nativeByName and freeroam_freeroam.startFreeroam==nativeStart)
 ui_router.navigate=function()return false end;assert(not l.openLobbyWizard());assert(freeroam_freeroam.startFreeroam==nativeStart and freeroam_freeroam.startFreeroamByName==nativeByName)
 print('Verified native wizard contract: direct Earth vehicle step, by-name start, original arguments, Yosemite, unscored lobby and fallback cleanup passed')
+
+-- Early lobby handoff and manual start do not require full welcome scenery.
+do
+  world=false;ready=false;stream.done=false;stream.queued=12
+  local core={anchorId=91,pending={purpose='teleport'}};beamngEarth_core._state=function()return core end
+  local oldLoading=core_gamestate.loading;local nativeLoading=true;core_gamestate.loading=function()return nativeLoading end
+  assert(l.armLobby());assert(freeroam_freeroam.startFreeroamByName('beamng_earth','earth_default',nil,nativeOptions,'keep'))
+  position={lat=launchPlan.lat,lon=launchPlan.lon,speed=0};l.onUpdate(1);assert(not latest.lobby)
+  nativeLoading=false;l.onUpdate(1);assert(latest.lobby and not latest.lobbyReady and not latest.lobbyStartReady);assert(m.configureLobby('na',true,'off',1,0))
+  local blocked=teleports;ready=true;m.start(false,300,1,'na',0);assert(teleports==blocked);ready=false;core.pending=nil;l.onUpdate(1);assert(latest.lobby and not latest.lobbyStartReady)
+  local n=teleports;m.start(false,300,1,'na',0);assert(teleports==n)
+  ready=true;core.rebasing=true;m.start(false,300,1,'na',0);assert(teleports==n)
+  core.rebasing=false;assert(m.state().lobbyStartReady and not latest.lobbyReady);m.start(false,300,1,'na',0);assert(teleports==n+1 and latest.phase=='loading')
+  local profiles=m.debugState().profiler.history;local lp=profiles[#profiles];assert(lp.kind=='Lobby' and lp.outcome=='Started before full welcome scenery' and lp.lobbyStartAt~=nil)
+  m.cancel();core_gamestate.loading=oldLoading;beamngEarth_core._state=nil;ready=true;stream.done=true;stream.queued=0
+  print('Early lobby handoff, pending/rebase protection, manual start before full scenery and timing marker passed')
+end
+
+-- The extension may fail compilation/loading in the game runtime. The launcher
+-- must not index nil, report readiness, or repeatedly attempt a failed handoff.
+do
+  local saved=extensions;local attempts=0;local lobbyEvent
+  local oldTrigger=guihooks.trigger
+  guihooks.trigger=function(name,data) if name=='BeamGuessrLobbyState' then lobbyEvent=data end;oldTrigger(name,data) end
+  ui_router.navigate=function()return true end
+  for _,throw in ipairs({false,true}) do
+    world=false;ready=false;extensions={load=function()attempts=attempts+1;if throw then error('simulated compile error') end end}
+    assert(l.armLobby());assert(freeroam_freeroam.startFreeroamByName('beamng_earth','earth_default',nil,nativeOptions,'keep'))
+    position={lat=launchPlan.lat,lon=launchPlan.lon,speed=0};ready=true
+    l.onUpdate(1);assert(lobbyEvent.stage=='error');local n=attempts;l.onUpdate(1);assert(attempts==n)
+    assert(li.chosen==originalChosen and ps.find==originalFind)
+  end
+  assert(attempts==2);extensions=saved
+  -- Also exercise fallback redirect when the Earth startup hook is ignored.
+  world=false;ready=false;assert(l.armLobby());assert(freeroam_freeroam.startFreeroamByName('beamng_earth','earth_default',nil,nativeOptions,'keep'))
+  position={lat=0,lon=0,speed=0};ready=true;local n=teleports;l.onUpdate(1);assert(teleports==n+1 and destination.lat==37.746848972 and destination.lon==-119.590367813)
+  position=destination;ready=true;l.onUpdate(1);assert(latest.lobby and lobbyEvent.stage=='ready' and teleports==n+1);m.cancel()
+  guihooks.trigger=oldTrigger
+  print('Missing/throwing extension load handled without nil crash; explicit welcome redirect passed')
+end
+-- Legacy LuaJIT builds permit 60 captured variables per function. Lua 5.4
+-- counts _ENV too; require <= 60 including it for conservative headroom.
+do
+  local visited={};local maximum=0
+  local function walk(v)
+    if visited[v] then return end;visited[v]=true
+    if type(v)=='function' then
+      local info=debug.getinfo(v,'Su');if info.what=='C' then return end
+      maximum=math.max(maximum,info.nups)
+      assert(info.nups<=60,('Too many captured variables: line %d (%d)'):format(info.linedefined,info.nups))
+      for i=1,info.nups do local k,uv=debug.getupvalue(v,i);if k~='_ENV' and (type(uv)=='function' or type(uv)=='table') then walk(uv) end end
+    elseif type(v)=='table' then
+      for _,item in pairs(v) do if type(item)=='function' or type(item)=='table' then walk(item) end end
+    end
+  end
+  walk(m);walk(l);print('Closure budget check passed; maximum captured variables (including _ENV): '..maximum)
+end
+
+-- A non-perfect guess must be scored using the selected region, including seeds.
+for _,id in ipairs({'world','state:ca','county:06007'}) do
+ local cfg=m.state().config;cfg.region=id;cfg.rounds=1;cfg.cacheMode='off'
+ local seed=m.saveSeed(cfg);assert(seed and m.loadSeed(seed))
+ local c=seed.config;m.start(false,c.seconds,c.rounds,c.region,c.rangeKm,c.labels,c.skip,c.freecam,c.notes,c.roads,c.roadOnly,c.guessTarget,c.splash,c.resets,c.cacheMode,c.cacheRadius,c.cacheDelay,c.lightMap,c.confirmStart,c.firstPerson,c.home)
+ arrive();assert(latest.phase=='driving');local lat,lon=position.lat,position.lon;local guessLat=lat+0.05;if guessLat>90 then guessLat=lat-0.05 end
+ m.guess(guessLat,lon,latest.attempt);assert(latest.phase=='finished' and latest.total==m.score(m.distanceKm(lat,lon,guessLat,lon),id));m.cancel()
+end
+print('Imported seeds use selected regional scoring in actual round submission')

@@ -1,0 +1,104 @@
+{
+  "apps": [
+    {
+      "appName": "forcedInduction",
+      "placement": {
+        "bottom": "285px",
+        "height": "150px",
+        "right": "0px",
+        "width": "150px",
+        "position": "absolute",
+        "left": "",
+        "top": ""
+      },
+      "settings": {
+        "noCockpit": false
+      }
+    },
+    {
+      "appName": "simplePowertrainControl",
+      "placement": {
+        "bottom": "0px",
+        "height": "170px",
+        "right": "260px",
+        "width": "230px",
+        "position": "absolute",
+        "left": "",
+        "top": ""
+      }
+    },
+    {
+      "appName": "tacho2",
+      "placement": {
+        "bottom": "5px",
+        "height": "300px",
+        "right": "5px",
+        "width": "300px",
+        "position": "absolute",
+        "left": "",
+        "top": ""
+      },
+      "appVersion": 1,
+      "settings": {
+        "noCockpit": false
+      }
+    },
+    {
+      "appName": "beamGuessr",
+      "placement": {
+        "left": "0px",
+        "top": "0px",
+        "width": "88%",
+        "height": "100%",
+        "position": "absolute"
+      },
+      "appVersion": 4
+    },
+    {
+      "appName": "compassPrecise",
+      "placement": {
+        "left": "50%",
+        "top": "0px",
+        "width": "16%",
+        "height": "56px",
+        "position": "absolute"
+      },
+      "appVersion": 1,
+      "settings": {
+        "noCockpit": false
+      }
+    },
+    {
+      "appName": "messages",
+      "placement": {
+        "right": "8px",
+        "top": "8px",
+        "width": "340px",
+        "height": "240px",
+        "position": "absolute"
+      },
+      "appVersion": 1,
+      "settings": {
+        "noCockpit": false
+      }
+    }
+  ],
+  "removedApps": {
+    "utilityApps": 1,
+    "gameplayApps": 1,
+    "secondaryApps": 1,
+    "topLeftApps": 2,
+    "navigation": 5,
+    "inputHints": 8,
+    "topCenterApps": 1,
+    "dragRace": 2,
+    "beamngEarthStatus": 1,
+    "beamngEarthBanner": 1,
+    "beamngEarthCredits": 2,
+    "damageApp": 2,
+    "messagesTasksApps": 2
+  },
+  "title": "BeamGuessr (Clean HUD)",
+  "type": "beamGuessrGameplay",
+  "version": 4
+}
