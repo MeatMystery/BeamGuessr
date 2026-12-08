@@ -1,0 +1,14 @@
+{
+  "base_version": "0.2.60",
+  "merge": {
+    "original": 31016,
+    "incoming": 198166,
+    "added": 193643,
+    "duplicates": 4523,
+    "total": 224659
+  },
+  "base_sha256": "b0621ff4cb82cee2872af42bcb012b491e3bf408143c5dd2bb31f80784ed6068",
+  "incoming_sha256": "03fff98626ec965afb2785fe4cd94f2e1e444958f2d14ede5baa5ae9bd3fa27d",
+  "catalog_sha256": "490d8c6dd5a1e9d61f9918666fc60cddb3e6aa3f3b296c55bb59f5e5a92d56f0",
+  "method": "Preserve every existing row in order; append incoming rows only when both rounded 9-decimal coordinates and (source, release, feature ID) are unique."
+}
