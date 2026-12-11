@@ -2,7 +2,7 @@
 
 **Drive. Explore. Find your location.**
 
-BeamGuessr is a GeoGuessr-inspired single-player game mode for [BeamNG.drive](https://www.beamng.com/) and [BeamNG.Earth](https://github.com/TecnaGamer/BeamNG.Earth). Instead of looking around from a fixed point, you explore real-world geography in a vehicle, use your surroundings to work out where you are, and place a guess on a map.
+BeamGuessr is a GeoGuessr-inspired single-player game mode for [BeamNG.drive](https://www.beamng.com/) and TecnaGamer's [BeamNG.Earth](https://github.com/TecnaGamer/BeamNG.Earth). Instead of looking around from a fixed point, you explore real-world geography in a vehicle, use your surroundings to work out where you are, and place a guess on a map.
 
 With **224,659 road-based spawn locations worldwide**, BeamGuessr is as much about exploration and driving as it is about geography. Discover unfamiliar roads and landscapes, test your knowledge of a region, or challenge friends to play the same locations using a shared game seed.
 
@@ -214,7 +214,7 @@ For issues, include BeamGuessr, BeamNG.drive and Earth versions, reproduction st
 ## Credits and licenses
 
 - [BeamNG.drive](https://www.beamng.com/) — vehicle simulation and modding platform.
-- [BeamNG.Earth](https://github.com/TecnaGamer/BeamNG.Earth) — streamed world and map infrastructure.
+- TecnaGamer's [BeamNG.Earth](https://github.com/TecnaGamer/BeamNG.Earth) — BeamNG Earth world and map data streaming.
 - [GeoGuessr](https://www.geoguessr.com/) — inspiration for the game format.
 - [Overture Maps Foundation](https://overturemaps.org/attribution/) and [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) — road data.
 - [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) and GMT/basemap-data — geographic boundaries.
